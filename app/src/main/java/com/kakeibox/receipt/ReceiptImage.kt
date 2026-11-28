@@ -19,9 +19,10 @@ object ReceiptImage {
     /** Uri の画像を、向きを補正して長辺 [MAX_EDGE] 以下で読み込む */
     fun load(context: Context, uri: Uri): Bitmap {
         val resolver = context.contentResolver
+        // 大きさだけ読む（inJustDecodeBounds の decodeStream は常に null を返すので戻り値は見ない）
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw ReceiptException("画像を開けませんでした")
+        val boundsStream = resolver.openInputStream(uri) ?: throw ReceiptException("画像を開けませんでした")
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ReceiptException("画像を読み込めませんでした")
 
         var sample = 1
