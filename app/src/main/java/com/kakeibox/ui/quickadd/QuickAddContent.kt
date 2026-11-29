@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kakeibox.data.Category
@@ -97,11 +98,11 @@ fun QuickAddContent(
             .padding(horizontal = 16.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 見出しは折り返さない（支払い方法は金額の行へ）
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("今日の支出", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            PaymentSelector(payment, onChange = { payment = it })
+            Text("今日の支出", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
             TextButton(onClick = onDetail) {
-                Text("詳細入力")
+                Text("詳細入力", maxLines = 1, softWrap = false)
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
             }
         }
@@ -111,25 +112,30 @@ fun QuickAddContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CategoryBadge(c, size = 36.dp)
                 Spacer(Modifier.width(10.dp))
-                Text(c.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(c.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 TextButton(onClick = { presetKey = null }) { Text("変更") }
             }
         }
 
-        // 金額表示
-        Text(
-            text = yen(amount.toLongOrNull() ?: 0),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End,
-            color = if (error) ExpenseColor else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().offset { IntOffset(shake.value.roundToInt(), 0) },
-        )
+        // 支払い方法（左）と金額（右）
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PaymentSelector(payment, onChange = { payment = it })
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = yen(amount.toLongOrNull() ?: 0),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                color = if (error) ExpenseColor else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).offset { IntOffset(shake.value.roundToInt(), 0) },
+            )
+        }
         Text(
             when {
                 error -> "金額を入力してください"
                 preset != null -> "金額を入力して「記録」を押してください"
-                else -> "金額を入力して、カテゴリをタップすると記録されます"
+                else -> "金額を入力し、カテゴリをタップして記録"
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (error) ExpenseColor else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -258,12 +264,13 @@ private fun Keypad(onKey: (AmountKey) -> Unit, onClear: () -> Unit) {
 
 /** 支払い方法の選択（タップでメニュー） */
 @Composable
-fun PaymentSelector(payment: PaymentMethod, onChange: (PaymentMethod) -> Unit) {
+fun PaymentSelector(payment: PaymentMethod, onChange: (PaymentMethod) -> Unit, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         AssistChip(
             onClick = { expanded = true },
-            label = { Text(payment.label) },
+            // チップには短い名前（一覧のメニューは正式名）
+            label = { Text(payment.shortLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(payment.icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

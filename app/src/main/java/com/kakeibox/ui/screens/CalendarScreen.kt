@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -159,7 +160,7 @@ internal fun CalendarContent(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(selected.fullLabel(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(selected.fullLabel(), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (t.income > 0) Text("+${yen(t.income)}", color = IncomeColor, style = MaterialTheme.typography.labelLarge)
                 if (t.expense > 0) Text("-${yen(t.expense)}", color = ExpenseColor, style = MaterialTheme.typography.labelLarge)
             }

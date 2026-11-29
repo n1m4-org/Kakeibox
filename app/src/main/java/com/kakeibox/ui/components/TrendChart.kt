@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -55,7 +56,7 @@ fun TrendChart(totals: List<PeriodTotal>, modifier: Modifier = Modifier, initial
     Column(modifier) {
         val sel = totals[selected.coerceIn(0, totals.lastIndex)]
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(sel.period.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(sel.period.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("収入 ${yen(sel.income)}", style = MaterialTheme.typography.labelMedium, color = IncomeColor)
             Text("支出 ${yen(sel.expense)}", style = MaterialTheme.typography.labelMedium, color = ExpenseColor)
         }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -223,7 +224,7 @@ internal fun PaydayCard(status: PaydayStatus) {
 @Composable
 private fun CardHeader(title: String, onOpenBudgets: () -> Unit) {
     Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         IconButton(onClick = onOpenBudgets) { Icon(Icons.Outlined.Tune, "予算の設定", Modifier.size(20.dp)) }
     }
 }
@@ -245,7 +246,7 @@ private fun BudgetRow(
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TargetBadge(target, size = 28.dp)
-            Text(target.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(target.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(
                 if (over) "${yen(-remaining)} オーバー" else "残り ${yen(remaining)}",
                 style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
@@ -321,7 +322,7 @@ internal fun TodayCard(statuses: List<TargetStatus>, onTransfer: (() -> Unit)? =
     AcrylicCard(CardPadding) {
         if (statuses.isEmpty()) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("今日の予算", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text("今日の予算", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 TextButton(onClick = onOpenBudgets) { Text("設定する") }
             }
             return@AcrylicCard

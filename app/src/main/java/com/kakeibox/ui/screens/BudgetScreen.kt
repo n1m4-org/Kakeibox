@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -201,7 +202,7 @@ private fun TransferRow(t: BudgetTransfer, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val day = if (t.kind == BudgetKind.DAILY) java.time.LocalDate.ofEpochDay(t.periodStart).let { "${it.monthValue}/${it.dayOfMonth}　" } else ""
-        Text("$day${from.label} → ${to.label}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text("$day${from.label} → ${to.label}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(yen(t.amount), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         TextButton(onClick = onRemove) { Text("取り消す") }
     }

@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -208,7 +209,7 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("記録する日", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text("記録する日", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Box {
                     OutlinedButton(onClick = { dayMenu = true }) { Text(dayOptionLabel(day)) }
                     DropdownMenu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
