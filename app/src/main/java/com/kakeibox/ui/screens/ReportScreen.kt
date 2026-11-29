@@ -194,7 +194,7 @@ internal fun LazyListScope.monthReport(
         if (transferStats.any { it.receivedCount >= REVIEW_TRANSFER_COUNT }) {
             item {
                 Text(
-                    "何度も予算を受け取っているカテゴリは、月予算が実際より少ないかもしれません。予算の見直しをおすすめします。",
+                    "何度も受け取っているカテゴリは、月予算を見直してください。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

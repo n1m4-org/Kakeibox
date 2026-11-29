@@ -47,7 +47,7 @@ object Notifications {
         val n = NotificationCompat.Builder(context, CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("今日の支出を記録しましたか？")
-            .setContentText("タップしてすぐに記録できます")
+            .setContentText("タップして記録")
             .setContentIntent(quickAdd)
             .addAction(R.drawable.ic_add, "記録する", quickAdd)
             .setAutoCancel(true)

@@ -73,7 +73,7 @@ fun UpdateDialog(info: ReleaseInfo, onDismiss: () -> Unit) {
                     enabled = progress == null,
                     onClick = {
                         if (!Updater.canInstall(context)) {
-                            error = "「このアプリからのインストールを許可」をオンにしてから、もう一度［更新］を押してください。"
+                            error = "更新するには、「このアプリからのインストールを許可」をオンにして、もう一度［更新］を押してください。"
                             Updater.openInstallPermissionSettings(context)
                             return@TextButton
                         }

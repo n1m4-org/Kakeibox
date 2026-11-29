@@ -162,12 +162,12 @@ private fun newCaptureUri(context: Context): Uri {
 @Composable
 private fun PickContent(hasKey: Boolean, pickers: Pickers, onRegisterKey: () -> Unit) {
     Text(
-        "レシートを撮影するか、写真を選んでください。日付・店名・カテゴリごとの金額を読み取り、確認してから保存します。",
+        "日付・店名・カテゴリごとの金額を読み取るには、レシートを撮影するか写真を選んでください。記録する前に確認できます。",
         style = MaterialTheme.typography.bodyMedium,
     )
     if (!hasKey) {
         Text(
-            "読み取りには Anthropic の API キーが必要です（あとから 設定 → レシート読み取り（AI）の API キー で変更できます）。",
+            "読み取るには、Anthropic の API キーを登録してください（設定の「レシート読み取り（AI）の API キー」でも変更できます）。",
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -230,7 +230,7 @@ private fun FailedContent(s: ReceiptState.Failed, onRetry: () -> Unit, onSkip: (
 
 @Composable
 private fun DoneContent(s: ReceiptState.Done, onMore: () -> Unit, onBack: () -> Unit) {
-    Text(if (s.saved > 0) "${s.saved}件の明細を保存しました" else "保存した明細はありません", style = MaterialTheme.typography.titleMedium)
+    Text(if (s.saved > 0) "${s.saved}件を記録しました" else "記録したものはありません", style = MaterialTheme.typography.titleMedium)
     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("明細に戻る") }
     OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("続けて読み取る") }
 }
@@ -290,10 +290,10 @@ internal fun ReviewContent(
     }
 
     Button(onClick = onSave, enabled = s.savable, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-        Text("${s.lines.count { it.amount > 0 }}件を保存")
+        Text("${s.lines.count { it.amount > 0 }}件を記録")
     }
     if (s.position.isNotEmpty()) {
-        OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text("このレシートは保存しない") }
+        OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) { Text("このレシートは記録しない") }
     }
     TextButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("読み取り直す") }
 

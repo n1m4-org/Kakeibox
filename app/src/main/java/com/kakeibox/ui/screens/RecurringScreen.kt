@@ -254,7 +254,7 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("削除しますか？") },
-            text = { Text("これまでに記録された明細は残ります。") },
+            text = { Text("これまでの記録は残ります。") },
             confirmButton = {
                 TextButton(onClick = {
                     originalId?.let { vm.deleteRecurringById(it) }

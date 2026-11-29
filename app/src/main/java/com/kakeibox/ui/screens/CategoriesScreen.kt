@@ -86,7 +86,7 @@ fun CategoriesScreen(vm: MainViewModel, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { blocked = null },
             title = { Text("「${c.label}」は削除できません") },
-            text = { Text("明細・テンプレート・定期の収支で${count}件使われています。非表示にすると、入力の候補には出なくなります（これまでの記録はそのまま）。") },
+            text = { Text("明細・テンプレート・定期の収支で${count}件使われています。入力の候補から外すには、非表示にしてください（これまでの記録はそのまま）。") },
             confirmButton = { TextButton(onClick = { vm.setCategoryHidden(c, true); blocked = null }) { Text("非表示にする") } },
             dismissButton = { TextButton(onClick = { blocked = null }) { Text("閉じる") } },
         )

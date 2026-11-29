@@ -127,7 +127,7 @@ class ReceiptViewModel(app: Application) : AndroidViewModel(app) {
             var thumb: Bitmap? = null
             try {
                 val apiKey = AppGraph.apiKeyStore(app).get()
-                    ?: throw ReceiptException("API キーが登録されていません。設定から登録してください")
+                    ?: throw ReceiptException("読み取るには、設定で API キーを登録してください")
                 _state.value = ReceiptState.Working("画像を読み込み中", null, position)
                 val bitmap = withContext(Dispatchers.IO) { ReceiptImage.load(app, uri) }
                 thumb = ReceiptImage.thumbnail(bitmap)

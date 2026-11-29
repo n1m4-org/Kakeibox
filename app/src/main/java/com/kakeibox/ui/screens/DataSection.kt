@@ -58,7 +58,7 @@ fun rememberDataActions(): DataActions {
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             runCatching { DataTransfer.writeBackup(context, uri) }
-                .onSuccess { toast("バックアップを保存しました（明細${it.transactions.size}件）") }
+                .onSuccess { toast("バックアップを保存しました（記録${it.transactions.size}件）") }
                 .onFailure { toast("保存できませんでした：${it.message}") }
         }
     }
@@ -101,7 +101,7 @@ fun rememberDataActions(): DataActions {
             title = { Text("バックアップから復元") },
             text = {
                 Text(
-                    "明細${b.transactions.size}件・テンプレート${b.templates.size}件・定期の収支${b.recurring.size}件と設定を復元します。" +
+                    "記録${b.transactions.size}件・テンプレート${b.templates.size}件・定期の収支${b.recurring.size}件と設定を復元します。" +
                         "\n現在のデータと設定はすべて置き換えられ、元に戻せません。"
                 )
             },

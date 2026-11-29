@@ -21,7 +21,12 @@ import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -152,6 +157,14 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+/** 上部バーに出すタブの名前（下のタブと同じ） */
+private val TAB_TITLES = mapOf(
+    Routes.HOME to "明細",
+    Routes.CALENDAR to "カレンダー",
+    Routes.REPORT to "レポート",
+    Routes.SETTINGS to "設定",
+)
+
 internal object Routes {
     const val HOME = "home"
     const val REPORT = "report"
@@ -238,6 +251,18 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
             Scaffold(
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbar) },
+                // 上部バー：今いるタブの名前（現在地）と、その画面の操作
+                topBar = {
+                    TopAppBar(
+                        title = { Text(TAB_TITLES[tab] ?: "") },
+                        actions = {
+                            if (tab == Routes.HOME) {
+                                IconButton(onClick = { nav.navigate(Routes.SEARCH) }) { Icon(Icons.Outlined.Search, "検索") }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    )
+                },
                 bottomBar = {
                     NavigationBar(
                         modifier = Modifier.acrylic(RectangleShape),
@@ -267,14 +292,21 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                 },
                 floatingActionButton = {
                     if (tab == Routes.HOME) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            SmallFloatingActionButton(onClick = { nav.navigate(Routes.RECEIPT) }) {
-                                Icon(Icons.Outlined.DocumentScanner, "レシートを読み取る")
-                            }
+                        // できることが一目で分かるよう、アイコンに文字を添える
+                        Column(horizontalAlignment = Alignment.End) {
+                            ExtendedFloatingActionButton(
+                                onClick = { nav.navigate(Routes.RECEIPT) },
+                                icon = { Icon(Icons.Outlined.DocumentScanner, null) },
+                                text = { Text("レシート") },
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
                             Spacer(Modifier.height(12.dp))
-                            FloatingActionButton(onClick = { showQuickAdd = true }) {
-                                Icon(Icons.Outlined.Add, "支出を追加")
-                            }
+                            ExtendedFloatingActionButton(
+                                onClick = { showQuickAdd = true },
+                                icon = { Icon(Icons.Outlined.Add, null) },
+                                text = { Text("支出を追加") },
+                            )
                         }
                     }
                 },
@@ -284,7 +316,6 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                             vm, padding,
                             onEdit = { nav.navigate(Routes.edit(it)) },
                             onOpenBudgets = { nav.navigate(Routes.budgets(it)) },
-                            onSearch = { nav.navigate(Routes.SEARCH) },
                         )
                     }
                     composable(Routes.CALENDAR) { CalendarScreen(vm, padding, onOpen = { nav.navigate(Routes.edit(it)) }) }

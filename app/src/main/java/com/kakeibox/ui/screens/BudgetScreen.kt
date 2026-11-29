@@ -167,7 +167,7 @@ internal fun BudgetContent(
                         if (kind == BudgetKind.DAILY) {
                             "振り替えた日の予算が増減し、その分は翌日以降の繰り越しにも反映されます。"
                         } else {
-                            "振替は今月だけ有効です。毎月のように振り替えているカテゴリは、月予算の見直しをおすすめします。"
+                            "振替は今月だけ有効です。毎月振り替えているカテゴリは、月予算を見直してください。"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

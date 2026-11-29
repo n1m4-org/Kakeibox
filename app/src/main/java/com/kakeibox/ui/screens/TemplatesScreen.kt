@@ -80,7 +80,7 @@ internal fun TemplatesContent(
             LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Text(
-                    "クイック入力の上部に表示され、タップするだけで今日の記録になります。" +
+                    "クイック入力の上部に表示され、タップすると今日の記録になります。" +
                         "入力画面の右上「テンプレートとして保存」からも追加できます。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

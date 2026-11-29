@@ -29,10 +29,9 @@ fun ApiKeyDialog(masked: String?, onSave: (String) -> Unit, onClear: () -> Unit,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "レシートの画像と端末で読み取った文字を Anthropic の Claude に送り、" +
-                        "日付・店名・カテゴリごとの金額にしてもらいます。\n" +
-                        "Anthropic のコンソールで作成した API キーを入力してください。" +
-                        "利用料は API キーの持ち主に請求されます（1枚あたり数円程度）。",
+                    "レシートを読み取るには、Anthropic のコンソールで作成した API キーを入力してください。\n" +
+                        "画像と端末で読み取った文字を Claude に送り、日付・店名・カテゴリごとの金額にします。" +
+                        "利用料はキーの持ち主に請求されます（1枚あたり数円程度）。",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (masked != null) Text("登録済み: $masked", style = MaterialTheme.typography.bodySmall)

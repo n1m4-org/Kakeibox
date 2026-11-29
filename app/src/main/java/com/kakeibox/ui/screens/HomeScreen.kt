@@ -67,7 +67,6 @@ fun HomeScreen(
     contentPadding: PaddingValues,
     onEdit: (Long) -> Unit,
     onOpenBudgets: (BudgetKind) -> Unit,
-    onSearch: () -> Unit,
 ) {
     val period by vm.period.collectAsStateWithLifecycle()
     val currentPeriod by vm.currentPeriod.collectAsStateWithLifecycle()
@@ -95,22 +94,12 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 4.dp,
-            bottom = contentPadding.calculateBottomPadding() + 88.dp,
+            // 右下の2つのボタン（レシート・支出を追加）に最後の行が隠れないように
+            bottom = contentPadding.calculateBottomPadding() + 152.dp,
         ),
     ) {
-        item {
-            AcrylicCard(CardPadding) {
-                Box(Modifier.fillMaxWidth()) {
-                    MonthSelector(period, vm::prevMonth, vm::nextMonth, vm::thisMonth)
-                    IconButton(onClick = onSearch, modifier = Modifier.align(Alignment.CenterEnd)) {
-                        Icon(Icons.Outlined.Search, "検索")
-                    }
-                }
-                SummaryContent(summary)
-            }
-        }
+        // 毎日見る「今日の予算」を一番上に（今月を表示しているときだけ）
         if (isCurrent) {
-            payday?.let { p -> item { PaydayCard(p) } }
             // 振替はカテゴリの日予算が2つ以上あるとき
             val canTransferToday = todayStatuses.count { it.target is BudgetTarget.Of } >= 2
             item {
@@ -119,6 +108,15 @@ fun HomeScreen(
                     onTransfer = if (canTransferToday) ({ transferKind = BudgetKind.DAILY }) else null,
                 ) { onOpenBudgets(BudgetKind.DAILY) }
             }
+        }
+        item {
+            AcrylicCard(CardPadding) {
+                MonthSelector(period, vm::prevMonth, vm::nextMonth, vm::thisMonth)
+                SummaryContent(summary)
+            }
+        }
+        if (isCurrent) {
+            payday?.let { p -> item { PaydayCard(p) } }
             if (weeklyStatuses.isNotEmpty()) {
                 item { PlainBudgetsCard("今週の予算", weeklyStatuses) { onOpenBudgets(BudgetKind.WEEKLY) } }
             }
@@ -138,11 +136,15 @@ fun HomeScreen(
         if (list.isEmpty()) {
             item {
                 AcrylicCard(CardPadding) {
-                    Text(
-                        "記録はまだありません",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                    )
+                    // 次にすることが分かるように
+                    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("記録はまだありません", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (isCurrent) "右下の「支出を追加」か「レシート」から記録できます。" else "この月の記録はありません。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -228,7 +230,17 @@ private fun CardHeader(title: String, onOpenBudgets: () -> Unit) {
 
 /** 1つの予算：アイコン・名前・残り／バー／使用額 / 予算 */
 @Composable
-private fun BudgetRow(target: BudgetTarget, remaining: Long, ratio: Float, spent: Long, budget: Long, carryover: Long = 0, transfer: Long = 0) {
+private fun BudgetRow(
+    target: BudgetTarget,
+    remaining: Long,
+    ratio: Float,
+    spent: Long,
+    budget: Long,
+    carryover: Long = 0,
+    transfer: Long = 0,
+    /** 今日の予算は一番大事な数字なので大きく */
+    emphasize: Boolean = false,
+) {
     val over = remaining < 0
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,7 +248,7 @@ private fun BudgetRow(target: BudgetTarget, remaining: Long, ratio: Float, spent
             Text(target.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(
                 if (over) "${yen(-remaining)} オーバー" else "残り ${yen(remaining)}",
-                style = MaterialTheme.typography.titleSmall,
+                style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (over) ExpenseColor else MaterialTheme.colorScheme.onSurface,
             )
@@ -318,7 +330,7 @@ internal fun TodayCard(statuses: List<TargetStatus>, onTransfer: (() -> Unit)? =
         statuses.forEachIndexed { i, ts ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             val s = ts.status
-            BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover, s.transfer)
+            BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover, s.transfer, emphasize = true)
         }
         TransferButtonOrSpacer(onTransfer)
     }

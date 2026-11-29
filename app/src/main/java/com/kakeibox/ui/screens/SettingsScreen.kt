@@ -129,7 +129,7 @@ fun SettingsScreen(vm: MainViewModel, contentPadding: PaddingValues, navigation:
             when {
                 activity == null -> Unit
                 on && !AppLock.canAuthenticate(context) ->
-                    Toast.makeText(context, "端末に画面ロック（PIN・パターン・指紋など）を設定してください", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "アプリロックを使うには、端末の画面ロック（PIN・パターン・指紋など）を設定してください", Toast.LENGTH_LONG).show()
                 else -> AppLock.authenticate(
                     activity,
                     if (on) "アプリロックをオンにする" else "アプリロックをオフにする",
@@ -196,36 +196,24 @@ internal fun SettingsContent(
             SettingsItem("レシート読み取り（AI）の API キー", Icons.Outlined.DocumentScanner, receiptKeyLabel, onClick = onReceiptKey)
         }
 
-        item { SettingsSection("期間") }
+        item { SettingsSection("表示") }
         item {
             SettingsItem(
-                "月の開始日（締め日）",
-                Icons.Outlined.DateRange,
-                periodStartLabel(settings.periodStartDay),
-            ) { dialog = SettingsDialog.PERIOD_START }
+                "背景",
+                Icons.Outlined.Wallpaper,
+                if (settings.backgroundVersion != 0L) "画像・ぼかし ${settings.backgroundBlur}・明るさ ${settings.backgroundBrightness}" else "グラデーション（既定）",
+                onClick = navigation.openAppearance,
+            )
         }
-
         item {
-            SettingsItem("給料日", Icons.Outlined.Payments, paydayLabel(settings.payday) + if (settings.payday != 0) "（明細にカウントダウンを表示）" else "") {
-                dialog = SettingsDialog.PAYDAY
-            }
-        }
-        if (settings.payday != 0) {
-            item {
-                SettingsSwitch(
-                    "土日の場合は前の金曜日",
-                    Icons.Outlined.Weekend,
-                    settings.paydayShiftWeekend,
-                    onCheckedChange = { v -> onUpdate { it.copy(paydayShiftWeekend = v) } },
-                )
-            }
+            SettingsItem("テーマ", Icons.Outlined.DarkMode, settings.theme.label) { dialog = SettingsDialog.THEME }
         }
 
         item { SettingsSection("通知") }
         if (!notificationsAllowed && (settings.reminderEnabled || settings.budgetAlertEnabled)) {
             item {
                 Text(
-                    "通知が許可されていません。端末の設定アプリから Kakeibox の通知を許可してください。",
+                    "通知を受け取るには、端末の設定アプリで Kakeibox の通知を許可してください。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -264,11 +252,30 @@ internal fun SettingsContent(
             )
         }
 
-        item { SettingsSection("データ") }
-        item { SettingsItem("CSVに書き出す", Icons.Outlined.FileDownload, "すべての明細（Excelで開けます）", onClick = dataActions.exportCsv) }
-        item { SettingsItem("CSVから取り込む", Icons.Outlined.FileUpload, "日付,種別,カテゴリ,金額,支払い方法,メモ の形式", onClick = dataActions.importCsv) }
-        item { SettingsItem("バックアップを保存", Icons.Outlined.Backup, "明細・テンプレート・定期の収支・予算・設定をファイルに保存", onClick = dataActions.backup) }
-        item { SettingsItem("バックアップから復元", Icons.Outlined.Restore, "機種変更のときなどに。現在のデータは置き換わります", onClick = dataActions.restore) }
+        item { SettingsSection("期間") }
+        item {
+            SettingsItem(
+                "月の開始日（締め日）",
+                Icons.Outlined.DateRange,
+                periodStartLabel(settings.periodStartDay),
+            ) { dialog = SettingsDialog.PERIOD_START }
+        }
+
+        item {
+            SettingsItem("給料日", Icons.Outlined.Payments, paydayLabel(settings.payday) + if (settings.payday != 0) "（明細にカウントダウンを表示）" else "") {
+                dialog = SettingsDialog.PAYDAY
+            }
+        }
+        if (settings.payday != 0) {
+            item {
+                SettingsSwitch(
+                    "土日の場合は前の金曜日",
+                    Icons.Outlined.Weekend,
+                    settings.paydayShiftWeekend,
+                    onCheckedChange = { v -> onUpdate { it.copy(paydayShiftWeekend = v) } },
+                )
+            }
+        }
 
         item { SettingsSection("セキュリティ") }
         item {
@@ -280,6 +287,12 @@ internal fun SettingsContent(
                 onCheckedChange = onAppLockChange,
             )
         }
+
+        item { SettingsSection("データ") }
+        item { SettingsItem("CSVに書き出す", Icons.Outlined.FileDownload, "すべての明細（Excelで開けます）", onClick = dataActions.exportCsv) }
+        item { SettingsItem("CSVから取り込む", Icons.Outlined.FileUpload, "日付,種別,カテゴリ,金額,支払い方法,メモ の形式", onClick = dataActions.importCsv) }
+        item { SettingsItem("バックアップを保存", Icons.Outlined.Backup, "明細・テンプレート・定期の収支・予算・設定をファイルに保存", onClick = dataActions.backup) }
+        item { SettingsItem("バックアップから復元", Icons.Outlined.Restore, "機種変更のときなどに使います。現在のデータは置き換わります", onClick = dataActions.restore) }
 
         item { SettingsSection("アプリ") }
         item {
@@ -295,18 +308,6 @@ internal fun SettingsContent(
             )
         }
 
-        item { SettingsSection("表示") }
-        item {
-            SettingsItem(
-                "背景",
-                Icons.Outlined.Wallpaper,
-                if (settings.backgroundVersion != 0L) "画像・ぼかし ${settings.backgroundBlur}・明るさ ${settings.backgroundBrightness}" else "グラデーション（既定）",
-                onClick = navigation.openAppearance,
-            )
-        }
-        item {
-            SettingsItem("テーマ", Icons.Outlined.DarkMode, settings.theme.label) { dialog = SettingsDialog.THEME }
-        }
     }
     }
 
