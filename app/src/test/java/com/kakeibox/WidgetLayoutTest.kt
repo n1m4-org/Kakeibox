@@ -7,6 +7,7 @@ import com.kakeibox.widget.StackedBars
 import com.kakeibox.widget.stackedBars
 import com.kakeibox.widget.budgetWidgetLayout
 import com.kakeibox.widget.rowShowsLabel
+import com.kakeibox.widget.quickRowMonthWidth
 import com.kakeibox.widget.RowFit
 import com.kakeibox.widget.fitRow
 import org.junit.Assert.assertEquals
@@ -98,5 +99,15 @@ class WidgetLayoutTest {
         assertEquals("食費", fitRow(10f, "食費", "-¥123,456", " / 800").label)
         // とても狭い長い名前は1文字＋…
         assertEquals("日…", fitRow(10f, "日用品・消耗品", "-¥123,456", " / 800").label)
+    }
+
+    @Test
+    fun quickRow_monthAndAmountAre3to7() {
+        for (w in listOf(110f, 150f, 235f, 320f)) {
+            val available = w - 24f - 6f - 28f
+            val month = quickRowMonthWidth(w)
+            assertEquals(0.3f, month / available, 0.001f)
+        }
+        assertEquals(0f, quickRowMonthWidth(20f), 0f)
     }
 }

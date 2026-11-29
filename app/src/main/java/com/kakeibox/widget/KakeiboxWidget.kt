@@ -19,6 +19,7 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.components.CircleIconButton
 import androidx.glance.layout.Row
+import androidx.glance.layout.width
 import androidx.glance.layout.size
 import com.kakeibox.R
 import androidx.glance.action.actionStartActivity
@@ -46,7 +47,7 @@ import java.time.LocalDate
 /** 今月の支出合計と「支出を追加」ボタンを表示するホーム画面ウィジェット */
 class KakeiboxWidget : GlanceAppWidget() {
     /** 縦1マスと2マス以上で配置を切り替える */
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(WIDGET_SMALL, WIDGET_TALL))
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = AppGraph.repository(context)
@@ -65,7 +66,8 @@ class KakeiboxWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(period: Period, total: Long) {
-        val compact = LocalSize.current.isCompact()
+        val size = LocalSize.current
+        val compact = size.isCompact()
         val monthLabel = if (period.startDay == 1) "${period.start.monthValue}月" else "今月"
         Column(
             modifier = GlanceModifier.fillMaxSize()
@@ -77,15 +79,21 @@ class KakeiboxWidget : GlanceAppWidget() {
             horizontalAlignment = Alignment.Start,
         ) {
             if (compact) {
-                // 縦1マス：「11月 ¥3,679」と＋
+                // 縦1マス：「11月」と「¥3,679」の横幅を 3:7 に分け、右端に＋
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$monthLabel ", style = TextStyle(color = WidgetText.sub, fontSize = 12.sp), maxLines = 1)
+                    Text(
+                        monthLabel,
+                        style = TextStyle(color = WidgetText.sub, fontSize = 12.sp),
+                        maxLines = 1,
+                        modifier = GlanceModifier.width(quickRowMonthWidth(size.width.value).dp),
+                    )
                     Text(
                         yen(total),
                         style = TextStyle(color = WidgetText.main, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         modifier = GlanceModifier.defaultWeight(),
                     )
+                    Spacer(GlanceModifier.width(6.dp))
                     CircleIconButton(
                         imageProvider = ImageProvider(R.drawable.ic_add),
                         contentDescription = "支出を追加",
