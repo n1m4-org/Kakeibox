@@ -118,9 +118,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** 今月（今の期間）の月予算の振替（新しい順） */
+    /** 今月（今の期間）の振替（日予算は期間内の日付、月予算はこの期間。新しい順） */
     val currentTransfers: StateFlow<List<BudgetTransfer>> = currentPeriod
-        .flatMapLatest { p -> budgetStore.transfers.map { all -> all.filter { it.periodStart == p.startEpochDay }.sortedByDescending { it.id } } }
+        .flatMapLatest { p ->
+            budgetStore.transfers.map { all ->
+                all.filter {
+                    when (it.kind) {
+                        BudgetKind.DAILY -> it.periodStart in p.startEpochDay..p.endEpochDay
+                        else -> it.periodStart == p.startEpochDay
+                    }
+                }.sortedByDescending { it.id }
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 直近6か月の振替の集計（レポート用） */
@@ -134,9 +143,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 振替を追加した（スナックバーで知らせ、取り消せるようにする） */
     val transferred: SharedFlow<BudgetTransfer> = _transferred.asSharedFlow()
 
-    /** 表示中の期間で、月予算を [from] から [to] へ振り替える */
-    fun addTransfer(from: Category, to: Category, amount: Long): BudgetTransfer? {
-        val t = budgetStore.addTransfer(period.value.start, from, to, amount)
+    /** 予算を [from] から [to] へ振り替える（日予算は今日、月予算は表示中の期間） */
+    fun addTransfer(kind: BudgetKind, from: Category, to: Category, amount: Long): BudgetTransfer? {
+        val date = if (kind == BudgetKind.DAILY) LocalDate.now() else period.value.start
+        val t = budgetStore.addTransfer(kind, date, from, to, amount)
         if (t != null) {
             _transferred.tryEmit(t)
             viewModelScope.launch { BudgetAlerts.check(getApplication()) }
@@ -153,7 +163,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 設定済みの対象ごとの今日の予算の状況 */
     val todayStatuses: StateFlow<List<TargetStatus>> =
-        todayStatusesFlow(today, startDay, budgetStore.daily) { p -> repo.observeDailyExpense(p) }
+        todayStatusesFlow(today, startDay, budgetStore.daily, budgetStore.transfers) { p -> repo.observeDailyExpense(p) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 給料日までの状況（今の期間の集計を使う。給料日未設定は null） */

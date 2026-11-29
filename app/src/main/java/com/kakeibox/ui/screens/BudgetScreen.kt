@@ -155,15 +155,20 @@ internal fun BudgetContent(
                     )
                 }
             }
-            // 月：今月の振替（ホームの「今月の予算」から振り替えたもの）。取り消せる
-            if (kind == BudgetKind.MONTHLY && transfers.isNotEmpty()) {
+            // 日・月：今月の振替（ホームの予算カードから振り替えたもの）。取り消せる
+            val kindTransfers = transfers.filter { it.kind == kind }
+            if (kind != BudgetKind.WEEKLY && kindTransfers.isNotEmpty()) {
                 item { SectionHeader("今月の振替") }
-                items(transfers, key = { "transfer_${it.id}" }) { t ->
+                items(kindTransfers, key = { "transfer_${it.id}" }) { t ->
                     TransferRow(t) { onRemoveTransfer(t.id) }
                 }
                 item {
                     Text(
-                        "振替は今月だけ有効です。毎月のように振り替えているカテゴリは、月予算の見直しをおすすめします。",
+                        if (kind == BudgetKind.DAILY) {
+                            "振り替えた日の予算が増減し、その分は翌日以降の繰り越しにも反映されます。"
+                        } else {
+                            "振替は今月だけ有効です。毎月のように振り替えているカテゴリは、月予算の見直しをおすすめします。"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -195,7 +200,8 @@ private fun TransferRow(t: BudgetTransfer, onRemove: () -> Unit) {
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${from.label} → ${to.label}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        val day = if (t.kind == BudgetKind.DAILY) java.time.LocalDate.ofEpochDay(t.periodStart).let { "${it.monthValue}/${it.dayOfMonth}　" } else ""
+        Text("$day${from.label} → ${to.label}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(yen(t.amount), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         TextButton(onClick = onRemove) { Text("取り消す") }
     }

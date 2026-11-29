@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.kakeibox.data.BudgetKind
 import com.kakeibox.data.BudgetTarget
 import com.kakeibox.data.Category
 import com.kakeibox.data.PlainBudgetStatus
@@ -43,11 +44,15 @@ import com.kakeibox.ui.theme.ExpenseColor
 import com.kakeibox.ui.yen
 
 /**
- * 月予算の振替：余っているカテゴリ（振替元）から、足りないカテゴリ（振替先）へ予算を回す。
+ * 予算の振替：余っているカテゴリ（振替元）から、足りないカテゴリ（振替先）へ予算を回す。
  * 初期値は「一番超過しているカテゴリへ、一番余っているカテゴリから、超過額」。
+ *
+ * @param kind 日予算（今日の予算）か月予算か。説明文が変わる
+ * @param statuses 対象ごとの予算と支出（日予算は budget = 今日の予算、spent = 今日の支出）
  */
 @Composable
 fun TransferDialog(
+    kind: BudgetKind,
     statuses: List<PlainBudgetStatus>,
     onConfirm: (from: Category, to: Category, amount: Long) -> Unit,
     onDismiss: () -> Unit,
@@ -71,7 +76,14 @@ fun TransferDialog(
         title = { Text("予算を振り替える") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("今月だけ、余っているカテゴリの予算を足りないカテゴリへ回します（全体の予算は変わりません）。", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (kind == BudgetKind.DAILY) {
+                        "今日の予算を、余っているカテゴリから足りないカテゴリへ回します。回した分は明日以降の繰り越しにも反映されます（全体の予算は変わりません）。"
+                    } else {
+                        "今月だけ、余っているカテゴリの予算を足りないカテゴリへ回します（全体の予算は変わりません）。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Text("振替先", style = MaterialTheme.typography.labelLarge)
                 StatusSelect(to, targets, empty = "月予算のあるカテゴリがありません") { toKey = it.target.key }
                 Icon(Icons.Outlined.ArrowDownward, null, modifier = Modifier.align(Alignment.CenterHorizontally).padding(0.dp))

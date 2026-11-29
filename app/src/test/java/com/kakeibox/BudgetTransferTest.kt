@@ -1,6 +1,10 @@
 package com.kakeibox
 
+import com.kakeibox.data.BudgetKind
 import com.kakeibox.data.BudgetTarget
+import com.kakeibox.data.DailyBudgetSetting
+import com.kakeibox.data.computeTodayStatuses
+import java.time.LocalDate
 import com.kakeibox.data.BudgetTransfer
 import com.kakeibox.data.Category
 import com.kakeibox.data.DayCategoryTotal
@@ -111,5 +115,70 @@ class BudgetTransferTest {
         assertEquals(list, parseBudgetTransfers(list.toJson()))
         assertEquals(emptyList<BudgetTransfer>(), parseBudgetTransfers("broken"))
         assertEquals(emptyList<BudgetTransfer>(), parseBudgetTransfers(null))
+    }
+
+    // ---- 日予算の振替 ----
+    private val today = LocalDate.of(2026, 11, 29)
+    private val monthStart = LocalDate.of(2026, 11, 1)
+    private fun day(d: Int) = LocalDate.of(2026, 11, d).toEpochDay()
+    private fun dt(id: Long, from: Category, to: Category, amount: Long, d: Int) =
+        BudgetTransfer(id, day(d), from.key, to.key, amount, 0, BudgetKind.DAILY)
+    private val dailySettings = mapOf(
+        BudgetTarget.All to DailyBudgetSetting(3_000, day(1)),
+        food to DailyBudgetSetting(1_000, day(1)),
+        hobby to DailyBudgetSetting(1_000, day(1)),
+    )
+    private fun statusOf(list: List<com.kakeibox.data.TargetStatus>, t: BudgetTarget) = list.first { it.target == t }.status
+
+    @Test
+    fun daily_todayTransferChangesTodayBudget() {
+        val st = computeTodayStatuses(dailySettings, emptyList(), today, monthStart, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 29)))
+        val f = statusOf(st, food)
+        val h = statusOf(st, hobby)
+        // 28日分の繰り越し（1,000×28）＋今日の 1,000 ± 500
+        assertEquals(28_000L + 1_000 + 500, f.todayBudget)
+        assertEquals(500L, f.transfer)
+        assertEquals(28_000L + 1_000 - 500, h.todayBudget)
+        assertEquals(-500L, h.transfer)
+        // 全体は変わらない
+        assertEquals(3_000L * 29, statusOf(st, BudgetTarget.All).todayBudget)
+    }
+
+    @Test
+    fun daily_pastTransferFlowsIntoCarryover() {
+        val st = computeTodayStatuses(dailySettings, emptyList(), today, monthStart, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 10)))
+        assertEquals(28_000L + 500, statusOf(st, food).carryover)
+        assertEquals(28_000L - 500, statusOf(st, hobby).carryover)
+        assertEquals(0L, statusOf(st, food).transfer)
+    }
+
+    @Test
+    fun daily_ignoresBeforeSince_unknownCategory_andMonthly() {
+        val settings = dailySettings + (food to DailyBudgetSetting(1_000, day(20)))
+        val st = computeTodayStatuses(
+            settings, emptyList(), today, monthStart,
+            listOf(
+                dt(1, Category.HOBBY, Category.FOOD, 500, 15),    // 食費の起算日（20日）より前
+                dt(2, Category.MEDICAL, Category.FOOD, 300, 29),  // 日予算のないカテゴリから
+                t(3, Category.HOBBY, Category.FOOD, 700),         // 月予算の振替
+            ),
+        )
+        assertEquals(9_000L + 1_000, statusOf(st, food).todayBudget)
+        // 趣味側は15日の振替が効いている（起算日は1日）
+        assertEquals(28_000L - 500 + 1_000, statusOf(st, hobby).todayBudget)
+    }
+
+    @Test
+    fun monthly_ignoresDailyTransfers() {
+        val eff = effectiveMonthly(budgets, listOf(dt(1, Category.HOBBY, Category.FOOD, 5_000, 29)), p1)
+        assertEquals(budgets, eff)
+    }
+
+    @Test
+    fun json_oldDataWithoutKindIsMonthly_andDailyRoundTrips() {
+        val old = parseBudgetTransfers("""[{"id":1,"period":20000,"from":"HOBBY","to":"FOOD","amount":5000,"at":0}]""")
+        assertEquals(BudgetKind.MONTHLY, old.single().kind)
+        val list = listOf(dt(2, Category.HOBBY, Category.FOOD, 500, 29))
+        assertEquals(list, parseBudgetTransfers(list.toJson()))
     }
 }

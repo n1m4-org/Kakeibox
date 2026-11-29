@@ -59,6 +59,7 @@ import com.kakeibox.data.DailyBudgetStatus
 import com.kakeibox.data.Period
 import com.kakeibox.data.Today
 import com.kakeibox.data.computeDailyBudget
+import com.kakeibox.data.dailyTransfersFor
 import com.kakeibox.data.spentByDay
 import com.kakeibox.ui.color
 import com.kakeibox.ui.signedYen
@@ -91,9 +92,13 @@ class DailyBudgetWidget : GlanceAppWidget() {
             val spentFlow = remember(period) { repo.observeDailyExpense(period) }
             val spent by spentFlow.collectAsState(initialSpent)
             val settings by budgetStore.daily.collectAsState()
+            val transfers by budgetStore.transfers.collectAsState()
 
             val status = settings[target]?.let {
-                computeDailyBudget(it.amount, LocalDate.ofEpochDay(it.since), today, spent.spentByDay(target), period.start)
+                computeDailyBudget(
+                    it.amount, LocalDate.ofEpochDay(it.since), today, spent.spentByDay(target), period.start,
+                    dailyTransfersFor(target, settings, transfers),
+                )
             }
             GlanceTheme { Content(context, target, status) }
         }

@@ -21,12 +21,13 @@ fun todayStatusesFlow(
     today: Flow<LocalDate>,
     startDay: Flow<Int>,
     settings: Flow<Map<BudgetTarget, DailyBudgetSetting>>,
+    transfers: Flow<List<BudgetTransfer>> = kotlinx.coroutines.flow.flowOf(emptyList()),
     spentIn: (Period) -> Flow<List<DayCategoryTotal>>,
 ): Flow<List<TargetStatus>> =
     combine(today, startDay) { d, s -> d to Period.of(d, s) }
         .distinctUntilChanged()
         .flatMapLatest { (d, p) ->
-            combine(spentIn(p), settings) { spent, st -> computeTodayStatuses(st, spent, d, p.start) }
+            combine(spentIn(p), settings, transfers) { spent, st, tr -> computeTodayStatuses(st, spent, d, p.start, tr) }
         }
 
 /** 今週（月〜日）の週予算。日付が変わって週が替わると対象の週も替わる。 */

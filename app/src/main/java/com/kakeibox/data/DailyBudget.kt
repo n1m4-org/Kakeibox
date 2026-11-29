@@ -47,6 +47,8 @@ data class DailyBudgetStatus(
     /** 今日の予算 = daily + carryover（マイナスもありうる） */
     val todayBudget: Long,
     val spentToday: Long,
+    /** 今日の予算の振替の差引（todayBudget に含まれる。表示用） */
+    val transfer: Long = 0,
 ) {
     val remaining: Long get() = todayBudget - spentToday
 
@@ -58,9 +60,11 @@ data class DailyBudgetStatus(
 /**
  * 固定額＋繰り越しで今日の予算を計算する。
  *
- * 繰り越し = Σ(日予算 − その日の支出)  対象: max(期間の開始日, 設定日) 〜 昨日
+ * 繰り越し = Σ(日予算 ＋ その日の振替 − その日の支出)  対象: max(期間の開始日, 設定日) 〜 昨日
+ * 今日の予算 = 日予算 ＋ 繰り越し ＋ 今日の振替
  *
  * @param spentByDay epochDay → その日の支出合計
+ * @param transferByDay epochDay → その日の予算の振替の差引（受け取り − 渡した額）
  * @return 日予算が未設定(0以下)なら null
  */
 fun computeDailyBudget(
@@ -69,20 +73,36 @@ fun computeDailyBudget(
     today: LocalDate,
     spentByDay: Map<Long, Long>,
     periodStart: LocalDate = today.withDayOfMonth(1),
+    transferByDay: Map<Long, Long> = emptyMap(),
 ): DailyBudgetStatus? {
     if (daily <= 0) return null
     val start = maxOf(periodStart, since).toEpochDay()
     val end = today.toEpochDay()
     var carryover = 0L
     for (day in start until end) {
-        carryover += daily - (spentByDay[day] ?: 0L)
+        carryover += daily + (transferByDay[day] ?: 0L) - (spentByDay[day] ?: 0L)
     }
+    val transferToday = transferByDay[end] ?: 0L
     return DailyBudgetStatus(
         daily = daily,
         carryover = carryover,
-        todayBudget = daily + carryover,
+        todayBudget = daily + carryover + transferToday,
         spentToday = spentByDay[end] ?: 0L,
+        transfer = transferToday,
     )
+}
+
+/**
+ * 対象 [target] に効く日予算の振替（日ごとの差引）。全体と、日予算が設定されていないカテゴリとの振替は無視する。
+ */
+fun dailyTransfersFor(
+    target: BudgetTarget,
+    settings: Map<BudgetTarget, DailyBudgetSetting>,
+    transfers: List<BudgetTransfer>,
+): Map<Long, Long> {
+    if (target !is BudgetTarget.Of || transfers.isEmpty()) return emptyMap()
+    val keys = settings.keys.filterIsInstance<BudgetTarget.Of>().map { it.category.key }.toSet()
+    return dailyTransferDelta(transfers.filter { it.from in keys && it.to in keys }, target.category.key)
 }
 
 /** 対象ごとの今日の状況 */
@@ -94,9 +114,12 @@ fun computeTodayStatuses(
     spent: List<DayCategoryTotal>,
     today: LocalDate,
     periodStart: LocalDate = today.withDayOfMonth(1),
+    transfers: List<BudgetTransfer> = emptyList(),
 ): List<TargetStatus> =
     BudgetTarget.entries.mapNotNull { target ->
         val setting = settings[target] ?: return@mapNotNull null
-        computeDailyBudget(setting.amount, LocalDate.ofEpochDay(setting.since), today, spent.spentByDay(target), periodStart)
-            ?.let { TargetStatus(target, it) }
+        computeDailyBudget(
+            setting.amount, LocalDate.ofEpochDay(setting.since), today, spent.spentByDay(target), periodStart,
+            dailyTransfersFor(target, settings, transfers),
+        )?.let { TargetStatus(target, it) }
     }

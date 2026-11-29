@@ -30,7 +30,7 @@ class BudgetStore(context: Context) {
     val monthly: StateFlow<Map<BudgetTarget, Long>> = _monthly.asStateFlow()
 
     private val _transfers = MutableStateFlow(parseBudgetTransfers(prefs.getString(TRANSFERS_KEY, null)))
-    /** 月予算の振替（すべての期間。レポートで使う） */
+    /** 予算の振替（日・月、すべての期間。レポートで使う） */
     val transfers: StateFlow<List<BudgetTransfer>> = _transfers.asStateFlow()
 
     /** 保存内容を読み直す（バックアップの復元後） */
@@ -41,17 +41,21 @@ class BudgetStore(context: Context) {
         _transfers.value = parseBudgetTransfers(prefs.getString(TRANSFERS_KEY, null))
     }
 
-    /** 月予算の振替を追加する（その期間だけ有効）。追加した振替を返す */
-    fun addTransfer(periodStart: java.time.LocalDate, from: Category, to: Category, amount: Long): BudgetTransfer? {
+    /**
+     * 予算の振替を追加する。追加した振替を返す
+     * @param date 月予算：期間の開始日、日予算：その日
+     */
+    fun addTransfer(kind: BudgetKind, date: java.time.LocalDate, from: Category, to: Category, amount: Long): BudgetTransfer? {
         if (amount <= 0 || from == to) return null
         val now = System.currentTimeMillis()
         val t = BudgetTransfer(
             id = (_transfers.value.maxOfOrNull { it.id } ?: 0L) + 1,
-            periodStart = periodStart.toEpochDay(),
+            periodStart = date.toEpochDay(),
             from = from.key,
             to = to.key,
             amount = amount,
             createdAt = now,
+            kind = kind,
         )
         saveTransfers(_transfers.value + t)
         return t

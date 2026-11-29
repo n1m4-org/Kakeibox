@@ -80,12 +80,14 @@ fun HomeScreen(
 
     val grouped = remember(list) { list.groupBy { it.date } }
     val isCurrent = period == currentPeriod
-    var showTransfer by rememberSaveable { mutableStateOf(false) }
-    if (showTransfer) {
+    // 振替ダイアログ（日予算＝今日の予算 か 月予算）
+    var transferKind by rememberSaveable { mutableStateOf<BudgetKind?>(null) }
+    transferKind?.let { kind ->
         TransferDialog(
-            monthlyStatuses,
-            onConfirm = { from, to, amount -> vm.addTransfer(from, to, amount); showTransfer = false },
-            onDismiss = { showTransfer = false },
+            kind,
+            if (kind == BudgetKind.DAILY) todayStatuses.map { it.asPlainStatus() } else monthlyStatuses,
+            onConfirm = { from, to, amount -> vm.addTransfer(kind, from, to, amount); transferKind = null },
+            onDismiss = { transferKind = null },
         )
     }
 
@@ -109,7 +111,14 @@ fun HomeScreen(
         }
         if (isCurrent) {
             payday?.let { p -> item { PaydayCard(p) } }
-            item { TodayCard(todayStatuses) { onOpenBudgets(BudgetKind.DAILY) } }
+            // 振替はカテゴリの日予算が2つ以上あるとき
+            val canTransferToday = todayStatuses.count { it.target is BudgetTarget.Of } >= 2
+            item {
+                TodayCard(
+                    todayStatuses,
+                    onTransfer = if (canTransferToday) ({ transferKind = BudgetKind.DAILY }) else null,
+                ) { onOpenBudgets(BudgetKind.DAILY) }
+            }
             if (weeklyStatuses.isNotEmpty()) {
                 item { PlainBudgetsCard("今週の予算", weeklyStatuses) { onOpenBudgets(BudgetKind.WEEKLY) } }
             }
@@ -121,7 +130,7 @@ fun HomeScreen(
                 PlainBudgetsCard(
                     if (isCurrent) "今月の予算" else "この月の予算",
                     monthlyStatuses,
-                    onTransfer = if (canTransfer) ({ showTransfer = true }) else null,
+                    onTransfer = if (canTransfer) ({ transferKind = BudgetKind.MONTHLY }) else null,
                 ) { onOpenBudgets(BudgetKind.MONTHLY) }
             }
         }
@@ -274,20 +283,29 @@ internal fun PlainBudgetsCard(
             if (i > 0) Spacer(Modifier.height(10.dp))
             BudgetRow(st.target, st.remaining, st.ratio, st.spent, st.budget, transfer = st.transfer)
         }
-        if (onTransfer != null) {
-            TextButton(onClick = onTransfer, modifier = Modifier.padding(start = 6.dp)) {
-                Icon(Icons.Outlined.SwapVert, null, modifier = Modifier.size(18.dp))
-                Text(" 予算を振り替える")
-            }
-        } else {
-            Spacer(Modifier.height(14.dp))
-        }
+        TransferButtonOrSpacer(onTransfer)
     }
 }
 
+/** カードの下の「予算を振り替える」（無ければ余白だけ） */
+@Composable
+private fun TransferButtonOrSpacer(onTransfer: (() -> Unit)?) {
+    if (onTransfer != null) {
+        TextButton(onClick = onTransfer, modifier = Modifier.padding(start = 6.dp)) {
+            Icon(Icons.Outlined.SwapVert, null, modifier = Modifier.size(18.dp))
+            Text(" 予算を振り替える")
+        }
+    } else {
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** 今日の予算を、振替ダイアログ用の「予算と支出」にする */
+private fun TargetStatus.asPlainStatus() = PlainBudgetStatus(target, status.todayBudget, status.spentToday, status.transfer)
+
 /** 今日の予算（設定済みの対象ごと） */
 @Composable
-internal fun TodayCard(statuses: List<TargetStatus>, onOpenBudgets: () -> Unit) {
+internal fun TodayCard(statuses: List<TargetStatus>, onTransfer: (() -> Unit)? = null, onOpenBudgets: () -> Unit) {
     AcrylicCard(CardPadding) {
         if (statuses.isEmpty()) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -300,8 +318,8 @@ internal fun TodayCard(statuses: List<TargetStatus>, onOpenBudgets: () -> Unit) 
         statuses.forEachIndexed { i, ts ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             val s = ts.status
-            BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover)
+            BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover, s.transfer)
         }
-        Spacer(Modifier.height(14.dp))
+        TransferButtonOrSpacer(onTransfer)
     }
 }

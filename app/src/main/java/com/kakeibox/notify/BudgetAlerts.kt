@@ -33,7 +33,7 @@ object BudgetAlerts {
         val weekSpent = repo.dailyExpense(week.start, week.endInclusive)
 
         val candidates = buildList {
-            computeTodayStatuses(budgets.daily.value, periodSpent, today, period.start).forEach { ts ->
+            computeTodayStatuses(budgets.daily.value, periodSpent, today, period.start, budgets.transfers.value).forEach { ts ->
                 // 日予算は「今日の予算（繰り越し込み）」に対する使用額で判定
                 add(AlertCandidate(BudgetKind.DAILY, ts.target, today.toString(), ts.status.todayBudget.coerceAtLeast(0), ts.status.spentToday))
             }
