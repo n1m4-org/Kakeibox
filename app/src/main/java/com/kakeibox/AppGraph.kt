@@ -33,6 +33,7 @@ object AppGraph {
                 val app = context.applicationContext
                 TransactionRepository(
                     dao = AppDatabase.get(app).transactionDao(),
+                    itemDao = AppDatabase.get(app).receiptItemDao(),
                     onChanged = {
                         refreshWidgets(app)
                         BudgetAlerts.check(app)

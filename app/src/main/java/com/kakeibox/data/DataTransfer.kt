@@ -33,6 +33,7 @@ object DataTransfer {
             transactions = db.transactionDao().all(),
             templates = db.templateDao().all(),
             recurring = db.recurringDao().all(),
+            receiptItems = db.receiptItemDao().all(),
             prefs = PREF_FILES.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all },
         )
         write(context, uri, data.toJson())
@@ -53,7 +54,9 @@ object DataTransfer {
                 db.transactionDao().deleteAll()
                 db.templateDao().deleteAll()
                 db.recurringDao().deleteAll()
+                db.receiptItemDao().deleteAll()
                 db.transactionDao().insertAll(data.transactions)
+                db.receiptItemDao().insertAll(data.receiptItems)
                 db.templateDao().insertAll(data.templates)
                 db.recurringDao().insertAll(data.recurring)
             }

@@ -10,8 +10,10 @@ data class BackupData(
     val transactions: List<Transaction>,
     val templates: List<Template>,
     val recurring: List<Recurring>,
+    /** レシートの品目（古いバックアップには無い） */
+    val receiptItems: List<ReceiptItem> = emptyList(),
     /** ファイル名 → (キー → 値)。値は String / Int / Long / Boolean / Float / Set<String> */
-    val prefs: Map<String, Map<String, Any?>>,
+    val prefs: Map<String, Map<String, Any?>> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("app", "Kakeibox")
@@ -19,6 +21,7 @@ data class BackupData(
         put("transactions", JSONArray(transactions.map { it.toJson() }))
         put("templates", JSONArray(templates.map { it.toJson() }))
         put("recurring", JSONArray(recurring.map { it.toJson() }))
+        put("receiptItems", JSONArray(receiptItems.map { it.toJson() }))
         put("prefs", JSONObject().apply {
             prefs.forEach { (file, map) -> put(file, JSONObject().apply { map.forEach { (k, v) -> put(k, prefValue(v)) } }) }
         })
@@ -36,6 +39,7 @@ data class BackupData(
                 transactions = o.getJSONArray("transactions").objects().map { it.toTransaction() },
                 templates = o.optJSONArray("templates")?.objects()?.map { it.toTemplate() }.orEmpty(),
                 recurring = o.optJSONArray("recurring")?.objects()?.map { it.toRecurring() }.orEmpty(),
+                receiptItems = o.optJSONArray("receiptItems")?.objects()?.map { it.toReceiptItem() }.orEmpty(),
                 prefs = o.optJSONObject("prefs")?.let { p ->
                     p.keys().asSequence().associateWith { file ->
                         val m = p.getJSONObject(file)
@@ -48,6 +52,14 @@ data class BackupData(
 }
 
 private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+private fun ReceiptItem.toJson() = JSONObject().apply {
+    put("id", id); put("txId", txId); put("position", position); put("name", name); put("price", price)
+}
+
+private fun JSONObject.toReceiptItem() = ReceiptItem(
+    id = getLong("id"), txId = getLong("txId"), position = optInt("position"), name = getString("name"), price = getLong("price"),
+)
 
 private fun Transaction.toJson() = JSONObject().apply {
     put("id", id); put("type", type.name); put("category", category); put("amount", amount)

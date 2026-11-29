@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** 確認画面で修正できる1行 */
-data class EditLine(val categoryKey: String, val amountText: String, val items: List<String> = emptyList()) {
+data class EditLine(val categoryKey: String, val amountText: String, val items: List<ReceiptItemDraft> = emptyList()) {
     val amount: Long get() = amountText.toLongOrNull() ?: 0L
 }
 
@@ -92,19 +92,20 @@ class ReceiptViewModel(app: Application) : AndroidViewModel(app) {
     /** 確認した内容を明細として保存し、次の画像へ */
     fun save() {
         val review = _state.value as? ReceiptState.Review ?: return
+        // 記録と、その品目（商品名と値段）の組
         val txs = review.lines.filter { it.amount > 0 }.map { line ->
             Transaction(
                 type = TxType.EXPENSE,
                 category = line.categoryKey,
                 amount = line.amount,
                 date = review.date.toEpochDay(),
-                memo = ReceiptPrompt.memo(review.store, line.items),
+                memo = ReceiptPrompt.memo(review.store, line.items.map { it.name }),
                 payment = review.payment,
-            )
+            ) to line.items.map { it.name to it.price }
         }
         viewModelScope.launch {
             val repo = AppGraph.repository(getApplication())
-            txs.forEach { repo.save(it) }
+            txs.forEach { (tx, items) -> repo.saveWithItems(tx, items) }
             savedCount += txs.size
             next()
         }

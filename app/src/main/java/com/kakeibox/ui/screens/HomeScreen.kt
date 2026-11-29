@@ -77,6 +77,7 @@ fun HomeScreen(
     val weeklyStatuses by vm.weeklyStatuses.collectAsStateWithLifecycle()
     val monthlyStatuses by vm.monthlyStatuses.collectAsStateWithLifecycle()
     val payday by vm.paydayStatus.collectAsStateWithLifecycle()
+    val withItems by vm.txIdsWithItems.collectAsStateWithLifecycle()
 
     val grouped = remember(list) { list.groupBy { it.date } }
     val isCurrent = period == currentPeriod
@@ -165,7 +166,7 @@ fun HomeScreen(
                     }
                     txs.forEachIndexed { i, tx ->
                         if (i > 0) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                        TransactionRow(tx, onClick = { onEdit(tx.id) })
+                        TransactionRow(tx, onClick = { onEdit(tx.id) }, hasItems = tx.id in withItems)
                     }
                 }
             }

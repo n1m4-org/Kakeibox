@@ -75,6 +75,7 @@ import com.kakeibox.receipt.ReceiptInbox
 import com.kakeibox.receipt.ReceiptState
 import com.kakeibox.receipt.ReceiptViewModel
 import com.kakeibox.ui.components.CategoryBadge
+import com.kakeibox.ui.components.ItemsTable
 import com.kakeibox.ui.components.PaymentChips
 import com.kakeibox.ui.fullLabel
 import com.kakeibox.ui.theme.AcrylicPanel
@@ -351,14 +352,11 @@ private fun LineRow(line: EditLine, onChange: (EditLine) -> Unit, onRemove: (() 
             )
             if (onRemove != null) IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, "この行を削除") }
         }
-        if (line.items.isNotEmpty()) {
-            Text(
-                line.items.joinToString("・"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 42.dp),
-                maxLines = 2,
-            )
-        }
+        // 品目（商品名と値段）の表。保存すると記録の中に残る
+        ItemsTable(
+            line.items.map { it.name to it.price },
+            amount = line.amount.takeIf { it > 0 },
+            modifier = Modifier.padding(start = 42.dp, end = 8.dp, top = 4.dp),
+        )
     }
 }

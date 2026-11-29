@@ -67,6 +67,13 @@ import java.time.YearMonth
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = AppGraph.repository(app)
+
+    /** レシートの品目が付いている記録の id（明細の一覧のアイコン用） */
+    val txIdsWithItems: StateFlow<Set<Long>> = repo.observeTxIdsWithItems()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** 記録のレシートの品目 */
+    fun itemsFor(txId: Long) = repo.observeItems(txId)
     private val budgetStore = AppGraph.budgetStore(app)
     private val settingsStore = AppGraph.settingsStore(app)
 

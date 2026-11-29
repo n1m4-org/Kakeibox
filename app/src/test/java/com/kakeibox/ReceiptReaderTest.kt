@@ -37,12 +37,13 @@ class ReceiptReaderTest {
 
     @Test
     fun sendsImageSchemaAndFallback_andParsesResult() = runBlocking {
-        val body = """{"store":"店","date":"2026-11-27","payment":"CASH","total":500,"groups":[{"category":"FOOD","amount":500,"items":["パン"]}]}"""
+        val body = """{"store":"店","date":"2026-11-27","payment":"CASH","total":500,"groups":[{"category":"FOOD","amount":500,"items":[{"name":"パン","price":500}]}]}"""
         server.enqueue(MockResponse().setBody(message(body)).addHeader("content-type", "application/json"))
 
         val draft = reader().read("QUJD", "パン 500", cats, "OTHER_EXPENSE", today)
         assertEquals(500L, draft.total)
         assertEquals("FOOD", draft.lines.single().categoryKey)
+        assertEquals(500L, draft.lines.single().items.single().price)
 
         val req = server.takeRequest()
         assertEquals("/v1/messages", req.path)
@@ -56,6 +57,9 @@ class ReceiptReaderTest {
         val format = sent.getJSONObject("output_config").getJSONObject("format")
         assertEquals("json_schema", format.getString("type"))
         assertEquals("object", format.getJSONObject("schema").getString("type"))
+        val itemSchema = format.getJSONObject("schema").getJSONObject("properties").getJSONObject("groups")
+            .getJSONObject("items").getJSONObject("properties").getJSONObject("items").getJSONObject("items")
+        assertEquals("object", itemSchema.getString("type"))
         val content = sent.getJSONArray("messages").getJSONObject(0).getJSONArray("content")
         assertEquals("image", content.getJSONObject(0).getString("type"))
         assertEquals("QUJD", content.getJSONObject(0).getJSONObject("source").getString("data"))

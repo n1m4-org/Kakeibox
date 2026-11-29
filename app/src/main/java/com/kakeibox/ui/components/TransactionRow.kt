@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +32,13 @@ import com.kakeibox.ui.yen
  * @param showDate 検索結果など、日付見出しがない一覧では日付も表示する
  */
 @Composable
-fun TransactionRow(tx: Transaction, onClick: () -> Unit, showDate: Boolean = false) {
+fun TransactionRow(
+    tx: Transaction,
+    onClick: () -> Unit,
+    showDate: Boolean = false,
+    /** レシートの品目が付いている（小さなレシートのアイコンを出す） */
+    hasItems: Boolean = false,
+) {
     val cat = tx.categoryEnum
     val sub = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -44,6 +52,10 @@ fun TransactionRow(tx: Transaction, onClick: () -> Unit, showDate: Boolean = fal
                 Text(cat.label, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.width(6.dp))
                 Icon(tx.payment.icon, tx.payment.label, Modifier.size(14.dp), tint = sub)
+                if (hasItems) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Outlined.ReceiptLong, "レシートの品目あり", Modifier.size(14.dp), tint = sub)
+                }
             }
             val detail = listOfNotNull(
                 tx.localDate.dayLabel().takeIf { showDate },

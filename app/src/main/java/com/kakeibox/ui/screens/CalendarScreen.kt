@@ -64,6 +64,7 @@ fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Lo
     val txs by vm.calendarTransactions.collectAsStateWithLifecycle()
     val daily by vm.dailyBudget.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val withItems by vm.txIdsWithItems.collectAsStateWithLifecycle()
     CalendarContent(
         month = month,
         txs = txs,
@@ -74,6 +75,7 @@ fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Lo
         onNext = { vm.changeCalendarMonth(1) },
         onToday = vm::calendarToday,
         onOpen = onOpen,
+        withItems = withItems,
     )
 }
 
@@ -88,6 +90,8 @@ internal fun CalendarContent(
     onNext: () -> Unit,
     onToday: () -> Unit,
     onOpen: (Long) -> Unit,
+    /** レシートの品目が付いている記録の id */
+    withItems: Set<Long> = emptySet(),
 ) {
     val totals = remember(txs) { dailyTotals(txs) }
     var selectedDay by rememberSaveable(month) {
@@ -171,7 +175,7 @@ internal fun CalendarContent(
             }
         }
         items(dayTxs, key = { it.id }) { tx ->
-            TransactionRow(tx, onClick = { onOpen(tx.id) })
+            TransactionRow(tx, onClick = { onOpen(tx.id) }, hasItems = tx.id in withItems)
             HorizontalDivider()
         }
     }

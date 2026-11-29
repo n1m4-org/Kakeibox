@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.Color
 import com.kakeibox.ui.icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kakeibox.ui.components.ItemsTable
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +90,8 @@ fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit) {
     var amountError by rememberSaveable { mutableStateOf(false) }
     var showTemplateDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val itemsFlow = remember(txId) { if (txId != null) vm.itemsFor(txId) else kotlinx.coroutines.flow.flowOf(emptyList()) }
+    val items by itemsFlow.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(txId) {
@@ -178,6 +184,16 @@ fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            // レシートから記録したときの品目（商品名と値段）
+            if (items.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("レシートの品目", style = MaterialTheme.typography.labelLarge)
+                        ItemsTable(items.map { it.name to it.price }, amount = amountText.toLongOrNull())
+                    }
+                }
+            }
 
             Button(
                 onClick = {

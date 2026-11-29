@@ -76,7 +76,8 @@ import java.time.ZoneOffset
 fun SearchScreen(vm: MainViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     val filter by vm.searchFilter.collectAsStateWithLifecycle()
     val results by vm.searchResults.collectAsStateWithLifecycle()
-    SearchContent(filter, results, onBack, onOpen, onUpdate = vm::updateSearch)
+    val withItems by vm.txIdsWithItems.collectAsStateWithLifecycle()
+    SearchContent(filter, results, onBack, onOpen, onUpdate = vm::updateSearch, withItems = withItems)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -88,6 +89,8 @@ internal fun SearchContent(
     onOpen: (Long) -> Unit,
     onUpdate: ((SearchFilter) -> SearchFilter) -> Unit,
     autoFocus: Boolean = true,
+    /** レシートの品目が付いている記録の id */
+    withItems: Set<Long> = emptySet(),
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var pickingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -199,7 +202,7 @@ internal fun SearchContent(
                     }
                 }
                 items(results, key = { it.id }) { tx ->
-                    TransactionRow(tx, onClick = { onOpen(tx.id) }, showDate = true)
+                    TransactionRow(tx, onClick = { onOpen(tx.id) }, showDate = true, hasItems = tx.id in withItems)
                     HorizontalDivider()
                 }
             } else {

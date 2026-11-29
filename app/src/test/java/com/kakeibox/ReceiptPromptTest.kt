@@ -2,6 +2,7 @@ package com.kakeibox
 
 import com.kakeibox.data.PaymentMethod
 import com.kakeibox.receipt.CategoryOption
+import com.kakeibox.receipt.ReceiptItemDraft
 import com.kakeibox.receipt.ReceiptLine
 import com.kakeibox.receipt.ReceiptPrompt
 import org.json.JSONObject
@@ -26,6 +27,9 @@ class ReceiptPromptTest {
         val group = s.getJSONObject("properties").getJSONObject("groups").getJSONObject("items")
         assertEquals(listOf("FOOD", "DAILY", "OTHER_EXPENSE"), group.getJSONObject("properties").getJSONObject("category").getJSONArray("enum").toList())
         assertEquals(listOf("category", "amount", "items"), group.getJSONArray("required").toList())
+        val item = group.getJSONObject("properties").getJSONObject("items").getJSONObject("items")
+        assertEquals(listOf("name", "price"), item.getJSONArray("required").toList())
+        assertEquals("integer", item.getJSONObject("properties").getJSONObject("price").getString("type"))
         assertTrue(s.getJSONObject("properties").getJSONObject("payment").getJSONArray("enum").toList().contains("UNKNOWN"))
     }
 
@@ -39,19 +43,25 @@ class ReceiptPromptTest {
     @Test
     fun parse_normalReceipt() {
         val d = parse("""{"store":"スーパー山田","date":"2026-11-27","payment":"EMONEY","total":2780,
-            "groups":[{"category":"FOOD","amount":2300,"items":["牛乳","パン"]},{"category":"DAILY","amount":480,"items":["洗剤"]}]}""")
+            "groups":[{"category":"FOOD","amount":2300,"items":[{"name":"牛乳","price":248},{"name":"パン","price":198},{"name":"値引き","price":-30}]},{"category":"DAILY","amount":480,"items":[{"name":"洗剤","price":480}]}]}""")
         assertEquals("スーパー山田", d.store)
         assertEquals(LocalDate.of(2026, 11, 27), d.date)
         assertEquals(PaymentMethod.EMONEY, d.payment)
-        assertEquals(listOf(ReceiptLine("FOOD", 2300, listOf("牛乳", "パン")), ReceiptLine("DAILY", 480, listOf("洗剤"))), d.lines)
+        assertEquals(
+            listOf(
+                ReceiptLine("FOOD", 2300, listOf(ReceiptItemDraft("牛乳", 248), ReceiptItemDraft("パン", 198), ReceiptItemDraft("値引き", -30))),
+                ReceiptLine("DAILY", 480, listOf(ReceiptItemDraft("洗剤", 480))),
+            ),
+            d.lines,
+        )
         assertFalse(d.mismatch)
     }
 
     @Test
     fun parse_unknownCategoryGoesToOther_andMerges() {
         val d = parse("""{"store":"","date":"","payment":"UNKNOWN","total":0,
-            "groups":[{"category":"PETS","amount":500,"items":[]},{"category":"OTHER_EXPENSE","amount":100,"items":["袋"]}]}""")
-        assertEquals(listOf(ReceiptLine("OTHER_EXPENSE", 600, listOf("袋"))), d.lines)
+            "groups":[{"category":"PETS","amount":500,"items":[]},{"category":"OTHER_EXPENSE","amount":100,"items":[{"name":"袋","price":5}]}]}""")
+        assertEquals(listOf(ReceiptLine("OTHER_EXPENSE", 600, listOf(ReceiptItemDraft("袋", 5)))), d.lines)
         assertNull(d.payment)
         assertEquals(today, d.date)
     }
@@ -88,4 +98,11 @@ class ReceiptPromptTest {
     }
 
     private fun org.json.JSONArray.toList(): List<Any> = (0 until length()).map { get(it) }
+
+    @Test
+    fun parse_oldStringItemsStillRead() {
+        val d = parse("""{"store":"a","date":"2026-11-01","payment":"CASH","total":300,
+            "groups":[{"category":"FOOD","amount":300,"items":["パン"]}]}""")
+        assertEquals(listOf(ReceiptItemDraft("パン", 0)), d.lines.single().items)
+    }
 }

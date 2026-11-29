@@ -5,8 +5,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** 読み取ったレシートの1行（カテゴリごとの合計） */
-data class ReceiptLine(val categoryKey: String, val amount: Long, val items: List<String> = emptyList())
+/** レシートの品目1つ（商品名と値段。値引きはマイナス。値段が読めなければ 0） */
+data class ReceiptItemDraft(val name: String, val price: Long)
+
+/** 読み取ったレシートの1行（カテゴリごとの合計と、その品目） */
+data class ReceiptLine(val categoryKey: String, val amount: Long, val items: List<ReceiptItemDraft> = emptyList())
 
 /** 読み取ったレシート（確認画面で修正してから明細にする） */
 data class ReceiptDraft(
@@ -52,7 +55,9 @@ object ReceiptPrompt {
         appendLine("- groups: 品目をカテゴリごとにまとめた金額。category は下の一覧の key から選ぶ")
         appendLine("  - amount は税込・値引き後の円（整数）。外税のレシートは税をカテゴリの金額に按分して含める")
         appendLine("  - groups の amount の合計が total と一致するようにする（端数は一番大きいカテゴリで調整）")
-        appendLine("  - items は品名の短い一覧（最大5件、長い名前は短く）")
+        appendLine("  - items はそのカテゴリの品目。name は品名（長い名前は短く）、price はレシートに印字された金額（円・整数）")
+        appendLine("  - 値引き・割引・クーポンは、price をマイナスにした品目として入れる（例：{\"name\": \"値引き\", \"price\": -30}）")
+        appendLine("  - 税・合計・お預かり・お釣りの行は items に入れない")
         appendLine("  - レシートでない画像や、金額が読めない場合は groups を空にする")
         appendLine()
         appendLine("カテゴリの一覧（key: 名前）:")
@@ -89,7 +94,18 @@ object ReceiptPrompt {
                     "properties" to mapOf(
                         "category" to mapOf("type" to "string", "enum" to categories.map { it.key }),
                         "amount" to mapOf("type" to "integer"),
-                        "items" to mapOf("type" to "array", "items" to mapOf("type" to "string")),
+                        "items" to mapOf(
+                            "type" to "array",
+                            "items" to mapOf(
+                                "type" to "object",
+                                "additionalProperties" to false,
+                                "required" to listOf("name", "price"),
+                                "properties" to mapOf(
+                                    "name" to mapOf("type" to "string"),
+                                    "price" to mapOf("type" to "integer"),
+                                ),
+                            ),
+                        ),
                     ),
                 ),
             ),
@@ -112,21 +128,19 @@ object ReceiptPrompt {
             ?: today
         val payment = obj.optString("payment").let { p -> PaymentMethod.entries.firstOrNull { it.name == p } }
 
-        val merged = LinkedHashMap<String, Pair<Long, MutableList<String>>>()
+        val merged = LinkedHashMap<String, Pair<Long, MutableList<ReceiptItemDraft>>>()
         val groups = obj.optJSONArray("groups") ?: JSONArray()
         for (i in 0 until groups.length()) {
             val g = groups.optJSONObject(i) ?: continue
             val amount = g.optLong("amount", 0L)
             if (amount <= 0) continue
             val key = g.optString("category").takeIf { it in validKeys } ?: fallbackKey
-            val items = g.optJSONArray("items")?.let { arr ->
-                (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf(String::isNotEmpty) }
-            }.orEmpty()
+            val items = g.optJSONArray("items")?.let(::parseItems).orEmpty()
             val (sum, list) = merged[key] ?: (0L to mutableListOf())
             list += items
             merged[key] = (sum + amount) to list
         }
-        var lines = merged.map { (key, v) -> ReceiptLine(key, v.first, v.second.distinct()) }
+        var lines = merged.map { (key, v) -> ReceiptLine(key, v.first, v.second) }
         if (lines.isEmpty() && total > 0) lines = listOf(ReceiptLine(fallbackKey, total))
 
         return ReceiptDraft(
@@ -138,14 +152,25 @@ object ReceiptPrompt {
         )
     }
 
+    /** 品目：{name, price} の配列（古い形式の品名だけの配列も読む） */
+    private fun parseItems(arr: JSONArray): List<ReceiptItemDraft> = (0 until arr.length()).mapNotNull { i ->
+        val o = arr.optJSONObject(i)
+        if (o != null) {
+            o.optString("name").trim().takeIf(String::isNotEmpty)?.let { ReceiptItemDraft(it, o.optLong("price", 0L)) }
+        } else {
+            arr.optString(i).trim().takeIf(String::isNotEmpty)?.let { ReceiptItemDraft(it, 0L) }
+        }
+    }
+
     /** 明細のメモ：店名（品名が分かれば「店名（品名・品名…）」）。最大100文字 */
     fun memo(store: String, items: List<String>): String {
+        val names = items.filter { it.isNotBlank() }
         val head = store.trim()
-        val list = items.take(3).joinToString("・")
+        val list = names.take(3).joinToString("・")
         val text = when {
             head.isEmpty() -> list
             list.isEmpty() -> head
-            else -> "$head（$list${if (items.size > 3) "…" else ""}）"
+            else -> "$head（$list${if (names.size > 3) "…" else ""}）"
         }
         return text.take(100)
     }
