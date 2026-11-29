@@ -51,6 +51,8 @@ import com.kakeibox.data.Change
 import com.kakeibox.data.MonthSummary
 import com.kakeibox.data.PeriodTotal
 import com.kakeibox.data.TxType
+import com.kakeibox.data.Category
+import com.kakeibox.data.TransferStats
 import com.kakeibox.data.YearReport
 import com.kakeibox.data.categoryChanges
 import com.kakeibox.ui.MainViewModel
@@ -80,6 +82,7 @@ fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues) {
     val trend by vm.trend.collectAsStateWithLifecycle()
     val monthlyBudgets by vm.monthlyBudget.collectAsStateWithLifecycle()
     val yearReport by vm.yearReport.collectAsStateWithLifecycle()
+    val transferStats by vm.transferStats.collectAsStateWithLifecycle()
 
     AcrylicPanel(Modifier.padding(contentPadding).panelPadding()) {
         LazyColumn(Modifier.fillMaxSize()) {
@@ -97,7 +100,7 @@ fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues) {
         when (mode) {
             ReportMode.MONTH -> {
                 item { MonthSelector(period, vm::prevMonth, vm::nextMonth, vm::thisMonth) }
-                monthReport(summary, previous, trend, type, { type = it }, monthlyBudgets)
+                monthReport(summary, previous, trend, type, { type = it }, monthlyBudgets, transferStats)
             }
             ReportMode.YEAR -> {
                 item {
@@ -118,6 +121,7 @@ internal fun LazyListScope.monthReport(
     type: TxType,
     onType: (TxType) -> Unit,
     monthlyBudgets: Map<BudgetTarget, Long>,
+    transferStats: List<TransferStats> = emptyList(),
 ) {
     val items = if (type == TxType.EXPENSE) summary.expenseByCategory else summary.incomeByCategory
     val prevItems = if (type == TxType.EXPENSE) previous.expenseByCategory else previous.incomeByCategory
@@ -184,11 +188,54 @@ internal fun LazyListScope.monthReport(
             }
         }
     }
+    if (type == TxType.EXPENSE && transferStats.isNotEmpty()) {
+        item { SectionTitle("予算の振替（直近6か月）") }
+        items(transferStats, key = { "transfer_" + it.categoryKey }) { st -> TransferStatsRow(st) }
+        if (transferStats.any { it.receivedCount >= REVIEW_TRANSFER_COUNT }) {
+            item {
+                Text(
+                    "何度も予算を受け取っているカテゴリは、月予算が実際より少ないかもしれません。予算の見直しをおすすめします。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
     if (trend.isNotEmpty()) {
         item { SectionTitle("推移（直近12か月）") }
         item {
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), colors = innerCardColors()) {
                 TrendChart(trend, Modifier.padding(16.dp))
+            }
+        }
+    }
+}
+
+/** この回数以上受け取っていたら、予算の見直しを勧める */
+private const val REVIEW_TRANSFER_COUNT = 3
+
+/** カテゴリごとの振替：受け取り・渡した額 */
+@Composable
+private fun TransferStatsRow(st: TransferStats) {
+    val c = Category.fromName(st.categoryKey, TxType.EXPENSE)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CategoryBadge(c, size = 32.dp)
+        Text(c.label, Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End) {
+            if (st.received > 0) {
+                Text(
+                    "受け取り ${yen(st.received)}（${st.receivedCount}回）",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (st.receivedCount >= REVIEW_TRANSFER_COUNT) ExpenseColor else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (st.given > 0) {
+                Text("渡した ${yen(st.given)}（${st.givenCount}回）", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

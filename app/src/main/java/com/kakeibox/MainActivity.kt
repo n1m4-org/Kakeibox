@@ -62,6 +62,8 @@ import com.kakeibox.ui.screens.BudgetScreen
 import com.kakeibox.ui.screens.CategoriesScreen
 import com.kakeibox.ui.screens.CalendarScreen
 import com.kakeibox.data.BudgetKind
+import com.kakeibox.data.TxType
+import com.kakeibox.data.Category
 import com.kakeibox.ui.screens.EditScreen
 import com.kakeibox.ui.screens.HomeScreen
 import com.kakeibox.ui.screens.ReceiptScreen
@@ -205,6 +207,20 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                 }
             }
             if (showUpdate) updateInfo?.let { UpdateDialog(it) { showUpdate = false } }
+
+            // 予算の振替をSnackbarで通知（取り消し可）
+            LaunchedEffect(Unit) {
+                vm.transferred.collect { t ->
+                    snackbar.currentSnackbarData?.dismiss()
+                    val to = Category.fromName(t.to, TxType.EXPENSE).label
+                    val result = snackbar.showSnackbar(
+                        message = "${to}に ${yen(t.amount)} 振り替えました",
+                        actionLabel = "取り消す",
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) vm.removeTransfer(t.id)
+                }
+            }
 
             // クイック入力の保存結果をSnackbarで通知（取り消し可）
             LaunchedEffect(Unit) {

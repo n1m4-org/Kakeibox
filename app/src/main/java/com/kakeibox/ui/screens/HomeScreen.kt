@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
@@ -27,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kakeibox.data.BudgetKind
 import com.kakeibox.data.BudgetTarget
+import com.kakeibox.ui.components.TransferDialog
 import com.kakeibox.data.MonthSummary
 import com.kakeibox.data.PaydayStatus
 import com.kakeibox.data.PlainBudgetStatus
@@ -75,6 +80,14 @@ fun HomeScreen(
 
     val grouped = remember(list) { list.groupBy { it.date } }
     val isCurrent = period == currentPeriod
+    var showTransfer by rememberSaveable { mutableStateOf(false) }
+    if (showTransfer) {
+        TransferDialog(
+            monthlyStatuses,
+            onConfirm = { from, to, amount -> vm.addTransfer(from, to, amount); showTransfer = false },
+            onDismiss = { showTransfer = false },
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -102,7 +115,15 @@ fun HomeScreen(
             }
         }
         if (monthlyStatuses.isNotEmpty()) {
-            item { PlainBudgetsCard(if (isCurrent) "今月の予算" else "この月の予算", monthlyStatuses) { onOpenBudgets(BudgetKind.MONTHLY) } }
+            // 振替は今月だけ、カテゴリの月予算が2つ以上あるとき
+            val canTransfer = isCurrent && monthlyStatuses.count { it.target is BudgetTarget.Of } >= 2
+            item {
+                PlainBudgetsCard(
+                    if (isCurrent) "今月の予算" else "この月の予算",
+                    monthlyStatuses,
+                    onTransfer = if (canTransfer) ({ showTransfer = true }) else null,
+                ) { onOpenBudgets(BudgetKind.MONTHLY) }
+            }
         }
 
         if (list.isEmpty()) {
@@ -198,7 +219,7 @@ private fun CardHeader(title: String, onOpenBudgets: () -> Unit) {
 
 /** 1つの予算：アイコン・名前・残り／バー／使用額 / 予算 */
 @Composable
-private fun BudgetRow(target: BudgetTarget, remaining: Long, ratio: Float, spent: Long, budget: Long, carryover: Long = 0) {
+private fun BudgetRow(target: BudgetTarget, remaining: Long, ratio: Float, spent: Long, budget: Long, carryover: Long = 0, transfer: Long = 0) {
     val over = remaining < 0
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -219,31 +240,48 @@ private fun BudgetRow(target: BudgetTarget, remaining: Long, ratio: Float, spent
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            // 繰り越しは小さなチップで
-            if (carryover != 0L) {
-                Text(
-                    plusMinusYen(carryover),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (carryover < 0) ExpenseColor else IncomeColor,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
+            // 繰り越し・振替は小さなチップで
+            if (carryover != 0L) AmountChip(plusMinusYen(carryover), carryover < 0)
+            if (transfer != 0L) AmountChip("振替 " + plusMinusYen(transfer), transfer < 0)
         }
     }
 }
 
-/** 週・月の予算（設定済みの対象ごと） */
 @Composable
-internal fun PlainBudgetsCard(title: String, statuses: List<PlainBudgetStatus>, onOpenBudgets: () -> Unit) {
+private fun AmountChip(text: String, negative: Boolean) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (negative) ExpenseColor else IncomeColor,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+/** 週・月の予算（設定済みの対象ごと）。onTransfer があれば「予算を振り替える」ボタンを出す */
+@Composable
+internal fun PlainBudgetsCard(
+    title: String,
+    statuses: List<PlainBudgetStatus>,
+    onTransfer: (() -> Unit)? = null,
+    onOpenBudgets: () -> Unit,
+) {
     AcrylicCard(CardPadding) {
         CardHeader(title, onOpenBudgets)
         statuses.forEachIndexed { i, st ->
             if (i > 0) Spacer(Modifier.height(10.dp))
-            BudgetRow(st.target, st.remaining, st.ratio, st.spent, st.budget)
+            BudgetRow(st.target, st.remaining, st.ratio, st.spent, st.budget, transfer = st.transfer)
         }
-        Spacer(Modifier.height(14.dp))
+        if (onTransfer != null) {
+            TextButton(onClick = onTransfer, modifier = Modifier.padding(start = 6.dp)) {
+                Icon(Icons.Outlined.SwapVert, null, modifier = Modifier.size(18.dp))
+                Text(" 予算を振り替える")
+            }
+        } else {
+            Spacer(Modifier.height(14.dp))
+        }
     }
 }
 

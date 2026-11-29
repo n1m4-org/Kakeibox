@@ -8,6 +8,7 @@ import com.kakeibox.data.Week
 import com.kakeibox.data.alertsToSend
 import com.kakeibox.data.computeTodayStatuses
 import com.kakeibox.data.message
+import com.kakeibox.data.monthlyStatusesWithTransfers
 import com.kakeibox.data.plainBudgetStatuses
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,7 +40,8 @@ object BudgetAlerts {
             plainBudgetStatuses(budgets.weekly.value, weekSpent).forEach {
                 add(AlertCandidate(BudgetKind.WEEKLY, it.target, week.start.toString(), it.budget, it.spent))
             }
-            plainBudgetStatuses(budgets.monthly.value, periodSpent).forEach {
+            // 月予算は振替を反映した金額で判定する
+            monthlyStatusesWithTransfers(budgets.monthly.value, budgets.transfers.value, period.startEpochDay, periodSpent).forEach {
                 add(AlertCandidate(BudgetKind.MONTHLY, it.target, period.start.toString(), it.budget, it.spent))
             }
         }.filter { it.spent > 0 }

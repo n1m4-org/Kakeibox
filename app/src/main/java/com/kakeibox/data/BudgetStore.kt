@@ -29,11 +29,40 @@ class BudgetStore(context: Context) {
     /** 設定済みの月予算（締め日で区切った1か月） */
     val monthly: StateFlow<Map<BudgetTarget, Long>> = _monthly.asStateFlow()
 
+    private val _transfers = MutableStateFlow(parseBudgetTransfers(prefs.getString(TRANSFERS_KEY, null)))
+    /** 月予算の振替（すべての期間。レポートで使う） */
+    val transfers: StateFlow<List<BudgetTransfer>> = _transfers.asStateFlow()
+
     /** 保存内容を読み直す（バックアップの復元後） */
     fun reload() {
         _daily.value = loadDaily()
         _weekly.value = loadPlain(BudgetKind.WEEKLY)
         _monthly.value = loadPlain(BudgetKind.MONTHLY)
+        _transfers.value = parseBudgetTransfers(prefs.getString(TRANSFERS_KEY, null))
+    }
+
+    /** 月予算の振替を追加する（その期間だけ有効）。追加した振替を返す */
+    fun addTransfer(periodStart: java.time.LocalDate, from: Category, to: Category, amount: Long): BudgetTransfer? {
+        if (amount <= 0 || from == to) return null
+        val now = System.currentTimeMillis()
+        val t = BudgetTransfer(
+            id = (_transfers.value.maxOfOrNull { it.id } ?: 0L) + 1,
+            periodStart = periodStart.toEpochDay(),
+            from = from.key,
+            to = to.key,
+            amount = amount,
+            createdAt = now,
+        )
+        saveTransfers(_transfers.value + t)
+        return t
+    }
+
+    /** 振替を取り消す */
+    fun removeTransfer(id: Long) = saveTransfers(_transfers.value.filterNot { it.id == id })
+
+    private fun saveTransfers(list: List<BudgetTransfer>) {
+        prefs.edit().putString(TRANSFERS_KEY, list.toJson()).apply()
+        _transfers.value = list
     }
 
     fun set(kind: BudgetKind, target: BudgetTarget, value: Long) = when (kind) {
@@ -80,6 +109,8 @@ class BudgetStore(context: Context) {
         }.toMap()
 
     private companion object {
+        const val TRANSFERS_KEY = "budget_transfers"
+
         // 全体は以前のバージョンと同じキーを使い、既存の設定を引き継ぐ
         fun amountKey(kind: BudgetKind, t: BudgetTarget): String {
             val base = when (kind) {

@@ -4,7 +4,13 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** 週・月の予算の状況（繰り越しなし） */
-data class PlainBudgetStatus(val target: BudgetTarget, val budget: Long, val spent: Long) {
+data class PlainBudgetStatus(
+    val target: BudgetTarget,
+    val budget: Long,
+    val spent: Long,
+    /** 月予算の振替の差引（受け取り − 渡した額）。budget はこれを含む */
+    val transfer: Long = 0,
+) {
     val remaining: Long get() = budget - spent
     val ratio: Float get() = if (budget > 0) spent.toFloat() / budget else 1f
 }

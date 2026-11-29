@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
@@ -42,6 +45,8 @@ import com.kakeibox.ui.components.TargetBadge
 import com.kakeibox.ui.monthlyBudgetLabel
 import com.kakeibox.ui.categoryConfig
 import com.kakeibox.data.TxType
+import com.kakeibox.data.BudgetTransfer
+import com.kakeibox.data.Category
 import com.kakeibox.ui.yen
 
 const val CARRYOVER_RULE =
@@ -61,6 +66,7 @@ fun BudgetScreen(vm: MainViewModel, initialKind: BudgetKind, onBack: () -> Unit)
     val weekly by vm.weeklyBudget.collectAsStateWithLifecycle()
     val monthly by vm.monthlyBudget.collectAsStateWithLifecycle()
     val period by vm.currentPeriod.collectAsStateWithLifecycle()
+    val transfers by vm.currentTransfers.collectAsStateWithLifecycle()
     BudgetContent(
         amounts = mapOf(
             BudgetKind.DAILY to daily.mapValues { it.value.amount },
@@ -71,6 +77,8 @@ fun BudgetScreen(vm: MainViewModel, initialKind: BudgetKind, onBack: () -> Unit)
         initialKind = initialKind,
         onBack = onBack,
         onSave = vm::setBudget,
+        transfers = transfers,
+        onRemoveTransfer = vm::removeTransfer,
     )
 }
 
@@ -82,6 +90,8 @@ internal fun BudgetContent(
     initialKind: BudgetKind,
     onBack: () -> Unit,
     onSave: (BudgetKind, BudgetTarget, Long) -> Unit,
+    transfers: List<BudgetTransfer> = emptyList(),
+    onRemoveTransfer: (Long) -> Unit = {},
 ) {
     var kind by rememberSaveable { mutableStateOf(initialKind) }
     var editing by remember { mutableStateOf<BudgetTarget?>(null) }
@@ -145,6 +155,21 @@ internal fun BudgetContent(
                     )
                 }
             }
+            // 月：今月の振替（ホームの「今月の予算」から振り替えたもの）。取り消せる
+            if (kind == BudgetKind.MONTHLY && transfers.isNotEmpty()) {
+                item { SectionHeader("今月の振替") }
+                items(transfers, key = { "transfer_${it.id}" }) { t ->
+                    TransferRow(t) { onRemoveTransfer(t.id) }
+                }
+                item {
+                    Text(
+                        "振替は今月だけ有効です。毎月のように振り替えているカテゴリは、月予算の見直しをおすすめします。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
         }
     }
@@ -158,6 +183,21 @@ internal fun BudgetContent(
             onDismiss = { editing = null },
             onSave = { onSave(kind, target, it); editing = null },
         )
+    }
+}
+
+/** 振替1件：振替元 → 振替先 と金額、取り消し */
+@Composable
+private fun TransferRow(t: BudgetTransfer, onRemove: () -> Unit) {
+    val from = Category.fromName(t.from, TxType.EXPENSE)
+    val to = Category.fromName(t.to, TxType.EXPENSE)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${from.label} → ${to.label}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(yen(t.amount), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onRemove) { Text("取り消す") }
     }
 }
 

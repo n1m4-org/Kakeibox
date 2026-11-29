@@ -10,6 +10,10 @@ import com.kakeibox.data.AppSettings
 import com.kakeibox.data.BudgetKind
 import com.kakeibox.data.BudgetTarget
 import com.kakeibox.data.PlainBudgetStatus
+import com.kakeibox.data.BudgetTransfer
+import com.kakeibox.data.TransferStats
+import com.kakeibox.data.monthlyStatusesWithTransfers
+import com.kakeibox.data.transferSummary
 import com.kakeibox.data.Week
 import com.kakeibox.data.plainBudgetStatuses
 import com.kakeibox.data.TargetStatus
@@ -108,9 +112,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 表示中の期間の、月予算の状況 */
     val monthlyStatuses: StateFlow<List<PlainBudgetStatus>> = period
         .flatMapLatest { p ->
-            combine(repo.observeDailyExpense(p), budgetStore.monthly) { spent, budgets -> plainBudgetStatuses(budgets, spent) }
+            combine(repo.observeDailyExpense(p), budgetStore.monthly, budgetStore.transfers) { spent, budgets, transfers ->
+                monthlyStatusesWithTransfers(budgets, transfers, p.startEpochDay, spent)
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 今月（今の期間）の月予算の振替（新しい順） */
+    val currentTransfers: StateFlow<List<BudgetTransfer>> = currentPeriod
+        .flatMapLatest { p -> budgetStore.transfers.map { all -> all.filter { it.periodStart == p.startEpochDay }.sortedByDescending { it.id } } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 直近6か月の振替の集計（レポート用） */
+    val transferStats: StateFlow<List<TransferStats>> = period
+        .flatMapLatest { p ->
+            budgetStore.transfers.map { transferSummary(it, p.start.minusMonths(5).toEpochDay()) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _transferred = MutableSharedFlow<BudgetTransfer>(extraBufferCapacity = 1)
+    /** 振替を追加した（スナックバーで知らせ、取り消せるようにする） */
+    val transferred: SharedFlow<BudgetTransfer> = _transferred.asSharedFlow()
+
+    /** 表示中の期間で、月予算を [from] から [to] へ振り替える */
+    fun addTransfer(from: Category, to: Category, amount: Long): BudgetTransfer? {
+        val t = budgetStore.addTransfer(period.value.start, from, to, amount)
+        if (t != null) {
+            _transferred.tryEmit(t)
+            viewModelScope.launch { BudgetAlerts.check(getApplication()) }
+        }
+        return t
+    }
+
+    fun removeTransfer(id: Long) = budgetStore.removeTransfer(id)
 
     /** 今週の週予算の状況 */
     val weeklyStatuses: StateFlow<List<PlainBudgetStatus>> =
