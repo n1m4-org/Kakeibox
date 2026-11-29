@@ -35,6 +35,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.kakeibox.AppGraph
 import com.kakeibox.MainActivity
@@ -83,7 +84,8 @@ class KakeiboxWidget : GlanceAppWidget() {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         monthLabel,
-                        style = TextStyle(color = WidgetText.sub, fontSize = 12.sp),
+                        // 3割の欄の中で中央に
+                        style = TextStyle(color = WidgetText.sub, fontSize = 12.sp, textAlign = TextAlign.Center),
                         maxLines = 1,
                         modifier = GlanceModifier.width(quickRowMonthWidth(size.width.value).dp),
                     )
