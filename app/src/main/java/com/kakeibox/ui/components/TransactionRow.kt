@@ -42,7 +42,7 @@ fun TransactionRow(
     val cat = tx.categoryEnum
     val sub = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -50,7 +50,7 @@ fun TransactionRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(cat.label, style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Icon(tx.payment.icon, tx.payment.label, Modifier.size(14.dp), tint = sub)
                 if (hasItems) {
                     Spacer(Modifier.width(4.dp))
@@ -65,11 +65,6 @@ fun TransactionRow(
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        val income = tx.type == TxType.INCOME
-        Text(
-            (if (income) "+" else "-") + yen(tx.amount),
-            style = MaterialTheme.typography.titleMedium,
-            color = if (income) IncomeColor else ExpenseColor,
-        )
+        AmountText(tx.amount, tx.type)
     }
 }

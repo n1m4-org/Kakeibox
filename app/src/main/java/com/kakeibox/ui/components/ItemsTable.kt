@@ -27,13 +27,13 @@ import com.kakeibox.ui.signedYen
 fun ItemsTable(items: List<Pair<String, Long>>, amount: Long? = null, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
     val sub = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (name, price) ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(
                     if (price == 0L) "—" else signedYen(price),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = if (price < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = 12.dp),
                 )
@@ -55,7 +55,7 @@ private fun SummaryRow(label: String, value: String, bold: Boolean = false, colo
         Text(label, style = MaterialTheme.typography.bodySmall, color = color ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         Text(
             value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.tabular(),
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
             color = color ?: MaterialTheme.colorScheme.onSurface,
         )

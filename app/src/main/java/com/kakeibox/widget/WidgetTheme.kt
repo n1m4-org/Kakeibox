@@ -58,9 +58,9 @@ enum class BudgetWidgetLayout {
 
 /**
  * 支出クイック入力の横1段：「11月」の欄の横幅（dp）。
- * 月と金額に使える幅（横幅 − 左右の余白24 − ＋の前の間隔6 − ＋28）を 3:7 に分けた 3 の側。
+ * 月と金額に使える幅（横幅 − 左右の余白24 − ＋の前の間隔8 − ＋28）を 3:7 に分けた 3 の側。
  */
-fun quickRowMonthWidth(widthDp: Float): Float = ((widthDp - 24f - 6f - 28f) * 0.3f).coerceAtLeast(0f)
+fun quickRowMonthWidth(widthDp: Float): Float = ((widthDp - 24f - 8f - 28f) * 0.3f).coerceAtLeast(0f)
 
 /** 縦1マスで、アイコンの横に名前を出せる幅か（3マス幅以上） */
 fun DpSize.rowShowsLabel(): Boolean = width >= 175.dp

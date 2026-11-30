@@ -1,6 +1,7 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import com.kakeibox.ui.components.SectionHeader
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
@@ -208,15 +209,6 @@ private fun TransferRow(t: BudgetTransfer, onRemove: () -> Unit) {
     }
 }
 
-@Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
 
 @Composable
 private fun TargetRow(target: BudgetTarget, summary: String?, onClick: () -> Unit) {

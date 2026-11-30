@@ -180,8 +180,10 @@ internal object Routes {
     const val RECURRING_EDIT = "recurring/edit?id={id}"
     fun recurringEdit(id: Long?) = if (id == null) "recurring/edit" else "recurring/edit?id=$id"
     const val RECEIPT = "receipt"
-    const val EDIT = "edit?id={id}"
+    const val EDIT = "edit?id={id}&date={date}"
     fun edit(id: Long? = null) = if (id == null) "edit" else "edit?id=$id"
+    /** 日付を指定して新しい記録を入力する（epochDay） */
+    fun editOn(date: java.time.LocalDate) = "edit?date=${date.toEpochDay()}"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -318,8 +320,8 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                             onOpenBudgets = { nav.navigate(Routes.budgets(it)) },
                         )
                     }
-                    composable(Routes.CALENDAR) { CalendarScreen(vm, padding, onOpen = { nav.navigate(Routes.edit(it)) }) }
-                    composable(Routes.REPORT) { ReportScreen(vm, padding) }
+                    composable(Routes.CALENDAR) { CalendarScreen(vm, padding, onOpen = { nav.navigate(Routes.edit(it)) }, onAddOn = { nav.navigate(Routes.editOn(it)) }) }
+                    composable(Routes.REPORT) { ReportScreen(vm, padding, onAdd = { showQuickAdd = true }) }
                     composable(Routes.SETTINGS) {
                         SettingsScreen(vm, padding, SettingsNavigation(
                             openBudgets = { nav.navigate(Routes.budgets(BudgetKind.DAILY)) },
@@ -360,10 +362,14 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
         }
         composable(
             Routes.EDIT,
-            arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L }),
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType; defaultValue = -1L },
+                navArgument("date") { type = NavType.LongType; defaultValue = Long.MIN_VALUE },
+            ),
         ) { entry ->
             val id = entry.arguments?.getLong("id")?.takeIf { it >= 0 }
-            TransparentSurfaces { EditScreen(vm, id, onDone = { nav.popBackStack() }) }
+            val date = entry.arguments?.getLong("date")?.takeIf { it != Long.MIN_VALUE }
+            TransparentSurfaces { EditScreen(vm, id, onDone = { nav.popBackStack() }, initialEpochDay = date) }
         }
         composable(Routes.RECEIPT) {
             TransparentSurfaces { ReceiptScreen(onBack = { nav.popBackStack() }) }

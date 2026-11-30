@@ -1,6 +1,8 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import androidx.compose.material.icons.outlined.EventRepeat
+import com.kakeibox.ui.components.EmptyState
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +107,13 @@ internal fun RecurringContent(
             }
             if (list.isEmpty()) {
                 item {
-                    Text("まだ登録されていません", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(32.dp))
+                    EmptyState(
+                        Icons.Outlined.EventRepeat,
+                        "定期の収支はまだありません",
+                        message = "家賃・サブスク・給料などを登録すると、毎月決まった日に自動で記録します。",
+                        actionLabel = "定期の収支を追加",
+                        onAction = { onEdit(null) },
+                    )
                 }
             }
             items(list, key = { it.id }) { r ->

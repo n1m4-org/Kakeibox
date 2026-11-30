@@ -81,21 +81,21 @@ class BreakdownWidget : GlanceAppWidget() {
                 )
                 Text(yen(total), style = TextStyle(color = WidgetText.main, fontSize = 15.sp, fontWeight = FontWeight.Bold))
             }
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(8.dp))
             if (ranking.isEmpty()) {
                 Text("まだ支出の記録がありません", style = sub)
                 return@Column
             }
             ranking.forEach { (c, amount) ->
                 val color = ColorProvider(Color(c.color))
-                Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         provider = ImageProvider(BudgetTarget.Of(c).widgetIcon),
                         contentDescription = null,
                         colorFilter = ColorFilter.tint(color),
                         modifier = GlanceModifier.size(16.dp),
                     )
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.width(8.dp))
                     Column(GlanceModifier.defaultWeight()) {
                         Row(GlanceModifier.fillMaxWidth()) {
                             Text(c.label, style = TextStyle(color = WidgetText.main, fontSize = 12.sp), modifier = GlanceModifier.defaultWeight(), maxLines = 1)

@@ -172,8 +172,8 @@ class DailyBudgetWidget : GlanceAppWidget() {
                         return@Column
                     }
                     Row(verticalAlignment = Alignment.Bottom) { Amount(status, 20) }
-                    Spacer(GlanceModifier.height(6.dp))
-                    val barsHeight = size.height - 16.dp - HEADER_HEIGHT - 30.dp - 6.dp
+                    Spacer(GlanceModifier.height(8.dp))
+                    val barsHeight = size.height - 16.dp - HEADER_HEIGHT - 32.dp - 8.dp
                     val maxBars = ((barsHeight + STACK_GAP) / (STACK_BAR + STACK_GAP)).toInt().coerceIn(1, MAX_STACK_BARS)
                     // 今日の予算がマイナス（前日までの超過）のときは、1日の予算を1本分にする
                     val scale = if (status.todayBudget > 0) status.todayBudget else status.daily
@@ -204,7 +204,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                 }
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     icon(18)
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.width(8.dp))
                     if (fit != null) {
                         Text(
                             fit.label,
@@ -226,11 +226,11 @@ class DailyBudgetWidget : GlanceAppWidget() {
                             verticalAlignment = Alignment.Bottom,
                         ) { Amount(status, ROW_AMOUNT_SP.toInt(), showSuffix = fit?.showSuffix ?: true) }
                     }
-                    if (wide) Spacer(GlanceModifier.width(10.dp))
+                    if (wide) Spacer(GlanceModifier.width(12.dp))
                     addButton()
                 }
                 if (status != null) {
-                    Spacer(GlanceModifier.height(3.dp))
+                    Spacer(GlanceModifier.height(4.dp))
                     Bar(status, 4)
                 }
                 return@Column
@@ -266,7 +266,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                         backgroundColor = WidgetText.track,
                     )
                     if (last) {
-                        Spacer(GlanceModifier.width(6.dp))
+                        Spacer(GlanceModifier.width(8.dp))
                         Text(
                             "×${bars.more}",
                             style = TextStyle(color = WidgetText.over, fontSize = 12.sp, fontWeight = FontWeight.Bold),
@@ -283,7 +283,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
     private fun Header(target: BudgetTarget, icon: @Composable (Int) -> Unit, addButton: @Composable () -> Unit) {
         Row(GlanceModifier.fillMaxWidth().height(HEADER_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
             icon(18)
-            Spacer(GlanceModifier.width(6.dp))
+            Spacer(GlanceModifier.width(8.dp))
             Text(
                 target.label,
                 style = TextStyle(color = WidgetText.main, fontSize = 13.sp, fontWeight = FontWeight.Medium),
@@ -366,15 +366,15 @@ class DailyBudgetWidget : GlanceAppWidget() {
         /** ウィジェットごとに保存する予算対象のキー */
         val TARGET_KEY: Preferences.Key<String> = stringPreferencesKey("budget_target")
 
-        /** 名前付きの1段で、名前と金額以外に使う幅（左右の余白24・アイコン18＋6・名前と金額の間8・＋の前10・＋28） */
-        private const val ROW_FIXED_WIDTH = 94f
+        /** 名前付きの1段で、名前と金額以外に使う幅（左右の余白24・アイコン18＋8・名前と金額の間8・＋の前12・＋28） */
+        private const val ROW_FIXED_WIDTH = 98f
 
         /** 名前の行の高さ */
         private val HEADER_HEIGHT = 32.dp
 
         /** 積み上げバーの太さと間隔 */
         private val STACK_BAR = 8.dp
-        private val STACK_GAP = 6.dp
+        private val STACK_GAP = 8.dp
 
         /** Glance の Column に入れられる子の上限 */
         private const val MAX_STACK_BARS = 10

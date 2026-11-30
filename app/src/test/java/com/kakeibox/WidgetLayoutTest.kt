@@ -88,13 +88,13 @@ class WidgetLayoutTest {
     @Test
     fun fitRow_prefersLabel() {
         // 4×1（320dp）：全部入る
-        assertEquals(RowFit("食費", true), fitRow(320f - 94f, "食費", "¥800", " / 1,200"))
+        assertEquals(RowFit("食費", true), fitRow(320f - 98f, "食費", "¥800", " / 1,200"))
         // 3×1（180dp）：「/ 予算」を省いて名前を残す
-        assertEquals(RowFit("食費", false), fitRow(180f - 94f, "食費", "¥800", " / 1,200"))
+        assertEquals(RowFit("食費", false), fitRow(180f - 98f, "食費", "¥800", " / 1,200"))
         // 3×1（180dp）で名前が長い：名前を詰める
-        assertEquals(RowFit("日用…", false), fitRow(180f - 94f, "日用品・消耗品", "¥800", " / 1,200"))
+        assertEquals(RowFit("日用…", false), fitRow(180f - 98f, "日用品・消耗品", "¥800", " / 1,200"))
         // 3×1（235dp）：マイナスの金額でも全部入る
-        assertEquals(RowFit("食費", true), fitRow(235f - 94f, "食費", "-¥12,150", " / 800"))
+        assertEquals(RowFit("食費", true), fitRow(235f - 98f, "食費", "-¥12,150", " / 800"))
         // 2文字の名前は詰めても短くならないのでそのまま
         assertEquals("食費", fitRow(10f, "食費", "-¥123,456", " / 800").label)
         // とても狭い長い名前は1文字＋…
@@ -104,7 +104,7 @@ class WidgetLayoutTest {
     @Test
     fun quickRow_monthAndAmountAre3to7() {
         for (w in listOf(110f, 150f, 235f, 320f)) {
-            val available = w - 24f - 6f - 28f
+            val available = w - 24f - 8f - 28f
             val month = quickRowMonthWidth(w)
             assertEquals(0.3f, month / available, 0.001f)
         }

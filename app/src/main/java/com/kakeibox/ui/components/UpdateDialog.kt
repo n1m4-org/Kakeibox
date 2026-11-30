@@ -41,7 +41,7 @@ fun UpdateDialog(info: ReleaseInfo, onDismiss: () -> Unit) {
         onDismissRequest = { job?.cancel(); onDismiss() },
         title = { Text("新しいバージョン ${info.versionName}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("今のバージョン：${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
                 if (info.notes.isNotBlank()) {
                     Text(

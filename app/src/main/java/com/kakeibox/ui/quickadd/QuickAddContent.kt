@@ -111,7 +111,7 @@ fun QuickAddContent(
         preset?.let { c ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CategoryBadge(c, size = 36.dp)
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(c.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 TextButton(onClick = { presetKey = null }) { Text("変更") }
             }
@@ -213,7 +213,7 @@ fun QuickAddContent(
 private fun CategoryCell(category: Category, modifier: Modifier, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), modifier = modifier) {
         Column(
-            Modifier.padding(vertical = 6.dp),
+            Modifier.padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CategoryBadge(category, size = 44.dp)

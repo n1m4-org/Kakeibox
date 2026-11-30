@@ -100,10 +100,10 @@ internal fun AppearanceContent(
         ) {
             // 見本のカード（実際のアクリルの見え方）
             AcrylicCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TargetBadge(BudgetTarget.All, size = 28.dp)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Text("見本", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         Text("残り ¥1,500", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }

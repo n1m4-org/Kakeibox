@@ -1,6 +1,9 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import com.kakeibox.ui.components.SkeletonTransactionRow
+import androidx.compose.material.icons.outlined.EventNote
+import com.kakeibox.ui.components.EmptyState
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,7 +62,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Long) -> Unit) {
+fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Long) -> Unit, onAddOn: (LocalDate) -> Unit = {}) {
     val month by vm.calendarMonth.collectAsStateWithLifecycle()
     val txs by vm.calendarTransactions.collectAsStateWithLifecycle()
     val daily by vm.dailyBudget.collectAsStateWithLifecycle()
@@ -67,7 +70,8 @@ fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Lo
     val withItems by vm.txIdsWithItems.collectAsStateWithLifecycle()
     CalendarContent(
         month = month,
-        txs = txs,
+        txs = txs.orEmpty(),
+        loading = txs == null,
         dailyLimit = daily[BudgetTarget.All]?.amount,
         today = today,
         contentPadding = contentPadding,
@@ -75,6 +79,7 @@ fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Lo
         onNext = { vm.changeCalendarMonth(1) },
         onToday = vm::calendarToday,
         onOpen = onOpen,
+        onAddOn = onAddOn,
         withItems = withItems,
     )
 }
@@ -83,6 +88,8 @@ fun CalendarScreen(vm: MainViewModel, contentPadding: PaddingValues, onOpen: (Lo
 internal fun CalendarContent(
     month: YearMonth,
     txs: List<Transaction>,
+    /** 月の記録を読み込み中（その日の明細の代わりにスケルトンを出す） */
+    loading: Boolean = false,
     dailyLimit: Long?,
     today: LocalDate,
     contentPadding: PaddingValues,
@@ -90,6 +97,8 @@ internal fun CalendarContent(
     onNext: () -> Unit,
     onToday: () -> Unit,
     onOpen: (Long) -> Unit,
+    /** 記録のない日に「この日に記録する」 */
+    onAddOn: (LocalDate) -> Unit = {},
     /** レシートの品目が付いている記録の id */
     withItems: Set<Long> = emptySet(),
 ) {
@@ -133,7 +142,7 @@ internal fun CalendarContent(
                 calendarCells(month).chunked(7).forEach { week ->
                     Row(Modifier.fillMaxWidth()) {
                         week.forEach { date ->
-                            Box(Modifier.weight(1f).aspectRatio(0.8f).padding(2.dp)) {
+                            Box(Modifier.weight(1f).aspectRatio(0.8f).padding(4.dp)) {
                                 if (date != null) {
                                     DayCell(
                                         date = date,
@@ -169,9 +178,16 @@ internal fun CalendarContent(
                 if (t.expense > 0) Text("-${yen(t.expense)}", color = ExpenseColor, style = MaterialTheme.typography.labelLarge)
             }
         }
-        if (dayTxs.isEmpty()) {
+        if (loading) {
+            items(2) { SkeletonTransactionRow() }
+        } else if (dayTxs.isEmpty()) {
             item {
-                Text("この日の記録はありません", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
+                EmptyState(
+                    Icons.Outlined.EventNote,
+                    "この日の記録はありません",
+                    actionLabel = "この日に記録する",
+                    onAction = { onAddOn(selected) },
+                )
             }
         }
         items(dayTxs, key = { it.id }) { tx ->
@@ -202,7 +218,7 @@ private fun DayCell(
             .background(bg, shape)
             .then(if (isToday) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(2.dp),
+            .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

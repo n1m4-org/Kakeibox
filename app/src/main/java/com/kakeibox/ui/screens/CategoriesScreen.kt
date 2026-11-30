@@ -246,8 +246,8 @@ internal fun CategoryDialog(
                 Text("アイコン", style = MaterialTheme.typography.labelLarge)
                 FlowRow(
                     Modifier.heightIn(max = 260.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CATEGORY_ICONS.forEach { (key, vector) ->
                         val selected = key == icon

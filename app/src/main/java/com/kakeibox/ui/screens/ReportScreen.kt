@@ -1,6 +1,12 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import com.kakeibox.ui.components.SkeletonReport
+import androidx.compose.material.icons.outlined.PieChart
+import com.kakeibox.ui.components.EmptyState
+import androidx.compose.material3.LocalTextStyle
+import com.kakeibox.ui.components.tabular
+import com.kakeibox.ui.components.SectionHeader
 import com.kakeibox.ui.theme.innerCardColors
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.background
@@ -73,7 +79,7 @@ import java.time.LocalDate
 private enum class ReportMode(val label: String) { MONTH("月"), YEAR("年") }
 
 @Composable
-fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues) {
+fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues, onAdd: () -> Unit = {}) {
     var mode by rememberSaveable { mutableStateOf(ReportMode.MONTH) }
     var type by rememberSaveable { mutableStateOf(TxType.EXPENSE) }
     val period by vm.period.collectAsStateWithLifecycle()
@@ -83,6 +89,7 @@ fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues) {
     val monthlyBudgets by vm.monthlyBudget.collectAsStateWithLifecycle()
     val yearReport by vm.yearReport.collectAsStateWithLifecycle()
     val transferStats by vm.transferStats.collectAsStateWithLifecycle()
+    val loaded by vm.periodLoaded.collectAsStateWithLifecycle()
 
     AcrylicPanel(Modifier.padding(contentPadding).panelPadding()) {
         LazyColumn(Modifier.fillMaxSize()) {
@@ -100,13 +107,19 @@ fun ReportScreen(vm: MainViewModel, contentPadding: PaddingValues) {
         when (mode) {
             ReportMode.MONTH -> {
                 item { MonthSelector(period, vm::prevMonth, vm::nextMonth, vm::thisMonth) }
-                monthReport(summary, previous, trend, type, { type = it }, monthlyBudgets, transferStats)
+                // 読み込み中はドーナツと行の形だけ
+                if (loaded) {
+                    monthReport(summary, previous, trend, type, { type = it }, monthlyBudgets, transferStats, onAdd)
+                } else {
+                    item { SkeletonReport() }
+                }
             }
             ReportMode.YEAR -> {
                 item {
                     YearSelector(yearReport?.year ?: LocalDate.now().year, { vm.changeYear(-1) }, { vm.changeYear(1) }, vm::thisYear)
                 }
-                yearReport?.let { yearReport(it, type, { t -> type = t }) }
+                val report = yearReport
+                if (report != null) yearReport(report, type, { t -> type = t }) else item { SkeletonReport() }
             }
         }
     }
@@ -122,6 +135,7 @@ internal fun LazyListScope.monthReport(
     onType: (TxType) -> Unit,
     monthlyBudgets: Map<BudgetTarget, Long>,
     transferStats: List<TransferStats> = emptyList(),
+    onAdd: () -> Unit = {},
 ) {
     val items = if (type == TxType.EXPENSE) summary.expenseByCategory else summary.incomeByCategory
     val prevItems = if (type == TxType.EXPENSE) previous.expenseByCategory else previous.incomeByCategory
@@ -146,7 +160,13 @@ internal fun LazyListScope.monthReport(
     }
     if (items.isEmpty()) {
         item {
-            Text("データがありません", Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EmptyState(
+                Icons.Outlined.PieChart,
+                if (type == TxType.EXPENSE) "この月の支出はまだありません" else "この月の収入はまだありません",
+                message = "記録すると、ここにカテゴリ別の内訳が出ます。",
+                actionLabel = "支出を記録する",
+                onAction = onAdd,
+            )
         }
     }
     items(items, key = { "cat_" + it.category.name }) { ct ->
@@ -171,7 +191,7 @@ internal fun LazyListScope.monthReport(
         }
     }
     if (type == TxType.EXPENSE && summary.expenseByPayment.isNotEmpty()) {
-        item { SectionTitle("支払い方法別") }
+        item { SectionHeader("支払い方法別") }
         items(summary.expenseByPayment, key = { "pay_" + it.first.name }) { (method, sum) ->
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -189,7 +209,7 @@ internal fun LazyListScope.monthReport(
         }
     }
     if (type == TxType.EXPENSE && transferStats.isNotEmpty()) {
-        item { SectionTitle("予算の振替（直近6か月）") }
+        item { SectionHeader("予算の振替（直近6か月）") }
         items(transferStats, key = { "transfer_" + it.categoryKey }) { st -> TransferStatsRow(st) }
         if (transferStats.any { it.receivedCount >= REVIEW_TRANSFER_COUNT }) {
             item {
@@ -203,7 +223,7 @@ internal fun LazyListScope.monthReport(
         }
     }
     if (trend.isNotEmpty()) {
-        item { SectionTitle("推移（直近12か月）") }
+        item { SectionHeader("推移（直近12か月）") }
         item {
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), colors = innerCardColors()) {
                 TrendChart(trend, Modifier.padding(16.dp))
@@ -274,24 +294,24 @@ internal fun LazyListScope.yearReport(report: YearReport, type: TxType, onType: 
             }
         }
     }
-    item { SectionTitle("月別の推移") }
+    item { SectionHeader("月別の推移") }
     item {
         Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), colors = innerCardColors()) {
             TrendChart(report.months.take(report.elapsedMonths), Modifier.padding(16.dp))
         }
     }
     item {
-        SectionTitle("カテゴリ別")
+        SectionHeader("カテゴリ別")
         TypeToggle(type, onChange = onType, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     }
     val items = if (type == TxType.EXPENSE) s.expenseByCategory else s.incomeByCategory
     if (items.isEmpty()) {
-        item { Text("データがありません", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { EmptyState(Icons.Outlined.PieChart, "この年の記録はまだありません") }
     }
     items(items, key = { "ycat_" + it.category.name }) { ct ->
         CategoryRow(ct, sub = "月平均 ${yen(ct.total / report.elapsedMonths)}", subColor = null, budget = null)
     }
-    item { SectionTitle("月別一覧") }
+    item { SectionHeader("月別一覧") }
     item {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
             listOf("月", "収入", "支出", "収支").forEachIndexed { i, h ->
@@ -307,12 +327,14 @@ internal fun LazyListScope.yearReport(report: YearReport, type: TxType, onType: 
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
     }
     items(report.months, key = { "ym_" + it.period.start }) { m ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(m.period.axisLabel(), modifier = Modifier.weight(0.8f))
-            Text(yen(m.income), color = IncomeColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-            Text(yen(m.expense), color = ExpenseColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            // 金額は等幅の数字で桁をそろえる
+            Text(yen(m.income), color = IncomeColor, style = LocalTextStyle.current.tabular(), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text(yen(m.expense), color = ExpenseColor, style = LocalTextStyle.current.tabular(), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             Text(
                 signedYen(m.balance),
+                style = LocalTextStyle.current.tabular(),
                 fontWeight = FontWeight.Bold,
                 color = if (m.balance < 0) ExpenseColor else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.End,
@@ -324,7 +346,7 @@ internal fun LazyListScope.yearReport(report: YearReport, type: TxType, onType: 
 
 @Composable
 private fun CategoryRow(ct: CategoryTotal, sub: String?, subColor: Color?, budget: Long?) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(6.dp, 28.dp).background(Color(ct.category.color), CircleShape))
             CategoryBadge(ct.category, size = 32.dp)
@@ -340,7 +362,7 @@ private fun CategoryRow(ct: CategoryTotal, sub: String?, subColor: Color?, budge
         // カテゴリの月予算があれば進捗を表示
         if (budget != null) {
             val ratio = ct.total.toFloat() / budget
-            Column(Modifier.padding(start = 62.dp, top = 6.dp)) {
+            Column(Modifier.padding(start = 64.dp, top = 8.dp)) {
                 BudgetProgress(ratio)
                 Text(
                     "月予算 ${yen(budget)} の ${(ratio * 100).toInt()}%",
@@ -361,14 +383,6 @@ private fun changeColor(type: TxType, diff: Long): Color = when {
     else -> IncomeColor
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp),
-    )
-}
 
 @Composable
 private fun YearSelector(year: Int, onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit) {

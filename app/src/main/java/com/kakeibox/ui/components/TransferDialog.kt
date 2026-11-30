@@ -75,7 +75,7 @@ fun TransferDialog(
         onDismissRequest = onDismiss,
         title = { Text("予算を振り替える") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (kind == BudgetKind.DAILY) {
                         "今日の予算を、余っているカテゴリから足りないカテゴリへ回します。回した分は明日以降の繰り越しにも反映されます（全体の予算は変わりません）。"
@@ -129,7 +129,7 @@ private fun StatusSelect(
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                 .clickable(enabled = options.isNotEmpty()) { open = true }
-                .padding(vertical = 6.dp, horizontal = 4.dp),
+                .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selected == null) {

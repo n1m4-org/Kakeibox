@@ -74,14 +74,14 @@ private const val MILLIS_PER_DAY = 86_400_000L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit) {
+fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit, initialEpochDay: Long? = null) {
     var loaded by rememberSaveable { mutableStateOf(txId == null) }
     var type by rememberSaveable { mutableStateOf(TxType.EXPENSE) }
     // Category は画面の状態保存（rememberSaveable）に入れられないので、key（文字列）で保存する
     var categoryKey by rememberSaveable { mutableStateOf(Category.FOOD.key) }
     val category = Category.fromName(categoryKey, type)
     var amountText by rememberSaveable { mutableStateOf("") }
-    var epochDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var epochDay by rememberSaveable { mutableStateOf(initialEpochDay ?: LocalDate.now().toEpochDay()) }
     var memo by rememberSaveable { mutableStateOf("") }
     var payment by rememberSaveable { mutableStateOf(vm.settings.value.defaultPayment) }
     var original by rememberSaveable { mutableStateOf<Long?>(null) }

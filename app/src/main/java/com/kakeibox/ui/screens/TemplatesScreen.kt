@@ -1,6 +1,8 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import androidx.compose.material.icons.outlined.Bookmarks
+import com.kakeibox.ui.components.EmptyState
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,10 +91,12 @@ internal fun TemplatesContent(
             }
             if (templates.isEmpty()) {
                 item {
-                    Text(
+                    EmptyState(
+                        Icons.Outlined.Bookmarks,
                         "テンプレートはまだありません",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        message = "よく使う記録を登録すると、クイック入力から1回のタップで記録できます。",
+                        actionLabel = "テンプレートを作る",
+                        onAction = onCreate,
                     )
                 }
             }

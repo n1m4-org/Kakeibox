@@ -74,7 +74,7 @@ class KakeiboxWidget : GlanceAppWidget() {
             modifier = GlanceModifier.fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(16.dp)
-                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 10.dp)
+                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 12.dp)
                 .clickable(actionStartActivity<MainActivity>()),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start,
@@ -95,7 +95,7 @@ class KakeiboxWidget : GlanceAppWidget() {
                         maxLines = 1,
                         modifier = GlanceModifier.defaultWeight(),
                     )
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.width(8.dp))
                     CircleIconButton(
                         imageProvider = ImageProvider(R.drawable.ic_add),
                         contentDescription = "支出を追加",

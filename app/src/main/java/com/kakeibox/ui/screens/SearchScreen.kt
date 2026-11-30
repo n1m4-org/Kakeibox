@@ -1,6 +1,8 @@
 package com.kakeibox.ui.screens
 
 import com.kakeibox.ui.theme.AcrylicPanel
+import androidx.compose.material.icons.outlined.SearchOff
+import com.kakeibox.ui.components.EmptyState
 import com.kakeibox.ui.theme.panelPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -198,7 +200,13 @@ internal fun SearchContent(
                 }
                 if (results.isEmpty()) {
                     item {
-                        Text("見つかりませんでした", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(32.dp))
+                        EmptyState(
+                            Icons.Outlined.SearchOff,
+                            "見つかりませんでした",
+                            message = "キーワードを変えるか、絞り込み条件を減らしてください。",
+                            actionLabel = if (filter.isEmpty) null else "条件をクリア",
+                            onAction = { onUpdate { SearchFilter() } },
+                        )
                     }
                 }
                 items(results, key = { it.id }) { tx ->

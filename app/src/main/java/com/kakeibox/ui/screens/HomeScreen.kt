@@ -1,6 +1,10 @@
 package com.kakeibox.ui.screens
 
 import androidx.compose.foundation.background
+import com.kakeibox.ui.components.SkeletonTransactionRow
+import com.kakeibox.ui.components.SkeletonBudgetCard
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import com.kakeibox.ui.components.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +85,7 @@ fun HomeScreen(
     val monthlyStatuses by vm.monthlyStatuses.collectAsStateWithLifecycle()
     val payday by vm.paydayStatus.collectAsStateWithLifecycle()
     val withItems by vm.txIdsWithItems.collectAsStateWithLifecycle()
+    val loaded by vm.periodLoaded.collectAsStateWithLifecycle()
 
     val grouped = remember(list) { list.groupBy { it.date } }
     val isCurrent = period == currentPeriod
@@ -108,6 +113,11 @@ fun HomeScreen(
             // 振替はカテゴリの日予算が2つ以上あるとき
             val canTransferToday = todayStatuses.count { it.target is BudgetTarget.Of } >= 2
             item {
+                // 読み込み中は形だけのスケルトン
+                if (!loaded) {
+                    AcrylicCard(CardPadding) { SkeletonBudgetCard(rows = 2) }
+                    return@item
+                }
                 TodayCard(
                     todayStatuses,
                     onTransfer = if (canTransferToday) ({ transferKind = BudgetKind.DAILY }) else null,
@@ -138,18 +148,19 @@ fun HomeScreen(
             }
         }
 
-        if (list.isEmpty()) {
+        if (!loaded) {
+            item {
+                AcrylicCard(CardPadding) { repeat(3) { SkeletonTransactionRow() } }
+            }
+        } else if (list.isEmpty()) {
             item {
                 AcrylicCard(CardPadding) {
                     // 次にすることが分かるように
-                    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("記録はまだありません", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (isCurrent) "右下の「支出を追加」か「レシート」から記録できます。" else "この月の記録はありません。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    EmptyState(
+                        Icons.AutoMirrored.Outlined.ReceiptLong,
+                        if (isCurrent) "記録はまだありません" else "この月の記録はありません",
+                        message = if (isCurrent) "右下の「支出を追加」か「レシート」から記録できます。" else null,
+                    )
                 }
             }
         }
@@ -159,7 +170,7 @@ fun HomeScreen(
             item(key = "d$day") {
                 AcrylicCard(CardPadding) {
                     val dayTotal = txs.sumOf { if (it.type == TxType.INCOME) it.amount else -it.amount }
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
                         Text(txs.first().localDate.shortDayLabel(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         Text(
                             signedYen(dayTotal),
@@ -203,7 +214,7 @@ internal fun PaydayCard(status: PaydayStatus) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.Payments, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             if (status.daysLeft == 0) {
                 Text("今日は給料日", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 return@Row

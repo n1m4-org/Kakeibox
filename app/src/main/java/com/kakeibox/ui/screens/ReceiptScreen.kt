@@ -1,6 +1,8 @@
 package com.kakeibox.ui.screens
 
 import android.content.Context
+import com.kakeibox.ui.components.SkeletonLine
+import com.kakeibox.ui.components.SkeletonBox
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -213,6 +215,18 @@ private fun WorkingContent(s: ReceiptState.Working) {
         Spacer(Modifier.width(12.dp))
         Text(s.step)
     }
+    // 確認画面の形を先に見せる（店名・日付・カテゴリごとの金額）
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SkeletonBox(Modifier.fillMaxWidth().height(56.dp))
+        SkeletonBox(Modifier.fillMaxWidth().height(40.dp))
+        repeat(2) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SkeletonBox(Modifier.size(32.dp), androidx.compose.foundation.shape.CircleShape)
+                SkeletonLine(64.dp, 16.dp)
+                SkeletonBox(Modifier.weight(1f).height(56.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -329,7 +343,7 @@ private fun LineRow(line: EditLine, onChange: (EditLine) -> Unit, onRemove: (() 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CategoryBadge(category, size = 32.dp)
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(category.label, modifier = Modifier.width(76.dp), maxLines = 1)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -356,7 +370,7 @@ private fun LineRow(line: EditLine, onChange: (EditLine) -> Unit, onRemove: (() 
         ItemsTable(
             line.items.map { it.name to it.price },
             amount = line.amount.takeIf { it > 0 },
-            modifier = Modifier.padding(start = 42.dp, end = 8.dp, top = 4.dp),
+            modifier = Modifier.padding(start = 44.dp, end = 8.dp, top = 4.dp),
         )
     }
 }

@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -104,9 +105,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val period: StateFlow<Period> = combine(currentPeriod, _offset) { p, off -> p.shift(off) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, settingsStore.currentPeriod())
 
-    val transactions: StateFlow<List<Transaction>> = period
-        .flatMapLatest { repo.observePeriod(it) }
+    /** 表示中の期間の記録。読み込み中（期間を切り替えた直後も）は null */
+    private val transactionsOrNull: StateFlow<List<Transaction>?> = period
+        .flatMapLatest { p -> repo.observePeriod(p).map<List<Transaction>, List<Transaction>?> { it }.onStart { emit(null) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val transactions: StateFlow<List<Transaction>> = transactionsOrNull
+        .map { it.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 明細・レポートの読み込みが終わったか（false の間はスケルトンを出す） */
+    val periodLoaded: StateFlow<Boolean> = transactionsOrNull
+        .map { it != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val summary: StateFlow<MonthSummary> = transactions
         .map { MonthSummary.from(it) }
@@ -200,9 +211,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** カレンダー（カレンダーどおりの月） */
     private val _calendarMonth = MutableStateFlow(YearMonth.now())
     val calendarMonth: StateFlow<YearMonth> = _calendarMonth.asStateFlow()
-    val calendarTransactions: StateFlow<List<Transaction>> = _calendarMonth
-        .flatMapLatest { m -> repo.observeRange(m.atDay(1), m.atEndOfMonth()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** カレンダーの月の記録。読み込み中は null */
+    val calendarTransactions: StateFlow<List<Transaction>?> = _calendarMonth
+        .flatMapLatest { m -> repo.observeRange(m.atDay(1), m.atEndOfMonth()).map<List<Transaction>, List<Transaction>?> { it }.onStart { emit(null) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun changeCalendarMonth(delta: Long) { _calendarMonth.value = _calendarMonth.value.plusMonths(delta) }
     fun calendarToday() { _calendarMonth.value = YearMonth.now() }
