@@ -60,7 +60,10 @@ import com.kakeibox.ui.theme.IncomeColor
 import com.kakeibox.ui.yen
 
 /** カード同士・画面端との間隔 */
-private val CardPadding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
+private val CardPadding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+
+/** 予算タイルのカテゴリ（行）どうしの間隔 */
+private val BUDGET_ROW_GAP = 20.dp
 
 @Composable
 fun HomeScreen(
@@ -245,7 +248,7 @@ private fun BudgetRow(
 ) {
     val over = remaining < 0
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TargetBadge(target, size = 28.dp)
             Text(target.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(
@@ -277,9 +280,9 @@ private fun AmountChip(text: String, negative: Boolean) {
         style = MaterialTheme.typography.labelSmall,
         color = if (negative) ExpenseColor else IncomeColor,
         modifier = Modifier
-            .padding(start = 6.dp)
+            .padding(start = 8.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
@@ -294,7 +297,7 @@ internal fun PlainBudgetsCard(
     AcrylicCard(CardPadding) {
         CardHeader(title, onOpenBudgets)
         statuses.forEachIndexed { i, st ->
-            if (i > 0) Spacer(Modifier.height(10.dp))
+            if (i > 0) Spacer(Modifier.height(BUDGET_ROW_GAP))
             BudgetRow(st.target, st.remaining, st.ratio, st.spent, st.budget, transfer = st.transfer)
         }
         TransferButtonOrSpacer(onTransfer)
@@ -305,12 +308,12 @@ internal fun PlainBudgetsCard(
 @Composable
 private fun TransferButtonOrSpacer(onTransfer: (() -> Unit)?) {
     if (onTransfer != null) {
-        TextButton(onClick = onTransfer, modifier = Modifier.padding(start = 6.dp)) {
+        TextButton(onClick = onTransfer, modifier = Modifier.padding(start = 8.dp)) {
             Icon(Icons.Outlined.SwapVert, null, modifier = Modifier.size(18.dp))
             Text(" 予算を振り替える")
         }
     } else {
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -330,7 +333,7 @@ internal fun TodayCard(statuses: List<TargetStatus>, onTransfer: (() -> Unit)? =
         }
         CardHeader("今日の予算", onOpenBudgets)
         statuses.forEachIndexed { i, ts ->
-            if (i > 0) Spacer(Modifier.height(10.dp))
+            if (i > 0) Spacer(Modifier.height(BUDGET_ROW_GAP))
             val s = ts.status
             BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover, s.transfer, emphasize = true)
         }
