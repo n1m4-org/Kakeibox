@@ -132,7 +132,7 @@ class BudgetTransferTest {
 
     @Test
     fun daily_todayTransferChangesTodayBudget() {
-        val st = computeTodayStatuses(dailySettings, emptyList(), today, monthStart, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 29)))
+        val st = computeTodayStatuses(dailySettings, emptyList(), today, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 29)))
         val f = statusOf(st, food)
         val h = statusOf(st, hobby)
         // 28日分の繰り越し（1,000×28）＋今日の 1,000 ± 500
@@ -146,7 +146,7 @@ class BudgetTransferTest {
 
     @Test
     fun daily_pastTransferFlowsIntoCarryover() {
-        val st = computeTodayStatuses(dailySettings, emptyList(), today, monthStart, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 10)))
+        val st = computeTodayStatuses(dailySettings, emptyList(), today, listOf(dt(1, Category.HOBBY, Category.FOOD, 500, 10)))
         assertEquals(28_000L + 500, statusOf(st, food).carryover)
         assertEquals(28_000L - 500, statusOf(st, hobby).carryover)
         assertEquals(0L, statusOf(st, food).transfer)
@@ -156,7 +156,7 @@ class BudgetTransferTest {
     fun daily_ignoresBeforeSince_unknownCategory_andMonthly() {
         val settings = dailySettings + (food to DailyBudgetSetting(1_000, day(20)))
         val st = computeTodayStatuses(
-            settings, emptyList(), today, monthStart,
+            settings, emptyList(), today,
             listOf(
                 dt(1, Category.HOBBY, Category.FOOD, 500, 15),    // 食費の起算日（20日）より前
                 dt(2, Category.MEDICAL, Category.FOOD, 300, 29),  // 日予算のないカテゴリから

@@ -56,8 +56,8 @@ import com.kakeibox.R
 import com.kakeibox.data.BudgetTarget
 import com.kakeibox.data.Category
 import com.kakeibox.data.DailyBudgetStatus
-import com.kakeibox.data.Period
 import com.kakeibox.data.Today
+import com.kakeibox.data.carryoverStart
 import com.kakeibox.data.computeDailyBudget
 import com.kakeibox.data.dailyTransfersFor
 import com.kakeibox.data.spentByDay
@@ -80,23 +80,22 @@ class DailyBudgetWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = AppGraph.repository(context)
         val budgetStore = AppGraph.budgetStore(context)
-        val settingsStore = AppGraph.settingsStore(context)
-        val initialSpent = repo.dailyExpense(settingsStore.currentPeriod())
+        // 繰り越しは月をまたいで続くので、日予算の設定日から今日までの支出を読む
+        val initialSpent = LocalDate.now().let { d -> repo.dailyExpense(carryoverStart(budgetStore.daily.value, d), d) }
 
         provideContent {
             // セッション中の更新（記録・予算・対象の変更、日付の切り替わり）にも追従するよう、すべて購読する
             val target = BudgetTarget.fromKey(currentState(TARGET_KEY))
-            val appSettings by settingsStore.settings.collectAsState()
             val today by Today.date.collectAsState()
-            val period = Period.of(today, appSettings.periodStartDay)
-            val spentFlow = remember(period) { repo.observeDailyExpense(period) }
-            val spent by spentFlow.collectAsState(initialSpent)
             val settings by budgetStore.daily.collectAsState()
             val transfers by budgetStore.transfers.collectAsState()
+            val start = carryoverStart(settings, today)
+            val spentFlow = remember(start, today) { repo.observeDailyExpense(start, today) }
+            val spent by spentFlow.collectAsState(initialSpent)
 
             val status = settings[target]?.let {
                 computeDailyBudget(
-                    it.amount, LocalDate.ofEpochDay(it.since), today, spent.spentByDay(target), period.start,
+                    it.amount, LocalDate.ofEpochDay(it.since), today, spent.spentByDay(target),
                     dailyTransfersFor(target, settings, transfers),
                 )
             }

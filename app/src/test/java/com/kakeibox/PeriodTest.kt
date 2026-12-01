@@ -58,11 +58,9 @@ class PeriodTest {
     }
 
     @Test
-    fun dailyBudgetCarryoverResetsAtPeriodStart() {
-        val today = d(11, 27)
-        val p = Period.of(today, 25)
-        // 11/25, 11/26 の2日分だけ繰り越し（11/1からではない）
-        val s = computeDailyBudget(1_000, d(9, 1), today, emptyMap(), p.start)!!
-        assertEquals(2_000L, s.carryover)
+    fun dailyBudgetCarryoverContinuesAcrossPeriodStart() {
+        // 月の開始日（25日）をまたいでも、設定日 9/1 から続けて繰り越す（9/1〜11/26 の87日）
+        val s = computeDailyBudget(1_000, d(9, 1), d(11, 27), emptyMap())!!
+        assertEquals(87_000L, s.carryover)
     }
 }

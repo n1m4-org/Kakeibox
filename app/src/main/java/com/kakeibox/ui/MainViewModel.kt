@@ -181,7 +181,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 設定済みの対象ごとの今日の予算の状況 */
     val todayStatuses: StateFlow<List<TargetStatus>> =
-        todayStatusesFlow(today, startDay, budgetStore.daily, budgetStore.transfers) { p -> repo.observeDailyExpense(p) }
+        todayStatusesFlow(today, budgetStore.daily, budgetStore.transfers) { start, end -> repo.observeDailyExpense(start, end) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 給料日までの状況（今の期間の集計を使う。給料日未設定は null） */

@@ -14,20 +14,20 @@ fun currentPeriodFlow(today: Flow<LocalDate>, startDay: Flow<Int>): Flow<Period>
 
 /**
  * 今日の予算（対象ごと）。日付が変わると、前日までの余り・超過を繰り越して再計算する。
- * @param spentIn 期間内の日別・カテゴリ別支出（DBの購読）
+ * 繰り越しは月をまたいでも続くので、支出は日予算の設定日（[carryoverStart]）から今日までを読む。
+ * @param spentIn 開始日〜終了日の日別・カテゴリ別支出（DBの購読）
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun todayStatusesFlow(
     today: Flow<LocalDate>,
-    startDay: Flow<Int>,
     settings: Flow<Map<BudgetTarget, DailyBudgetSetting>>,
     transfers: Flow<List<BudgetTransfer>> = kotlinx.coroutines.flow.flowOf(emptyList()),
-    spentIn: (Period) -> Flow<List<DayCategoryTotal>>,
+    spentIn: (start: LocalDate, end: LocalDate) -> Flow<List<DayCategoryTotal>>,
 ): Flow<List<TargetStatus>> =
-    combine(today, startDay) { d, s -> d to Period.of(d, s) }
+    combine(today, settings) { d, st -> d to carryoverStart(st, d) }
         .distinctUntilChanged()
-        .flatMapLatest { (d, p) ->
-            combine(spentIn(p), settings, transfers) { spent, st, tr -> computeTodayStatuses(st, spent, d, p.start, tr) }
+        .flatMapLatest { (d, start) ->
+            combine(spentIn(start, d), settings, transfers) { spent, st, tr -> computeTodayStatuses(st, spent, d, tr) }
         }
 
 /** 今週（月〜日）の週予算。日付が変わって週が替わると対象の週も替わる。 */

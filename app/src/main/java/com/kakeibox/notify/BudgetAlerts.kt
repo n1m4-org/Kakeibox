@@ -6,6 +6,7 @@ import com.kakeibox.data.AlertCandidate
 import com.kakeibox.data.BudgetKind
 import com.kakeibox.data.Week
 import com.kakeibox.data.alertsToSend
+import com.kakeibox.data.carryoverStart
 import com.kakeibox.data.computeTodayStatuses
 import com.kakeibox.data.message
 import com.kakeibox.data.monthlyStatusesWithTransfers
@@ -33,7 +34,9 @@ object BudgetAlerts {
         val weekSpent = repo.dailyExpense(week.start, week.endInclusive)
 
         val candidates = buildList {
-            computeTodayStatuses(budgets.daily.value, periodSpent, today, period.start, budgets.transfers.value).forEach { ts ->
+            // 日予算の繰り越しは月をまたいで続くので、支出は設定日から読む
+            val dailySpent = repo.dailyExpense(carryoverStart(budgets.daily.value, today), today)
+            computeTodayStatuses(budgets.daily.value, dailySpent, today, budgets.transfers.value).forEach { ts ->
                 // 日予算は「今日の予算（繰り越し込み）」に対する使用額で判定
                 add(AlertCandidate(BudgetKind.DAILY, ts.target, today.toString(), ts.status.todayBudget.coerceAtLeast(0), ts.status.spentToday))
             }

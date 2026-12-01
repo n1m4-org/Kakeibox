@@ -41,11 +41,20 @@ class DailyBudgetTest {
     }
 
     @Test
-    fun resetsAtMonthStart() {
-        // 先月から設定していても、繰り越しは今月1日から
+    fun continuesAcrossMonths() {
+        // 9/1 に設定 → 月が替わってもリセットせず、9/1〜10/31 の61日分が繰り越される
         val s = computeDailyBudget(1_000, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 1), emptyMap())!!
-        assertEquals(0L, s.carryover)
-        assertEquals(1_000L, s.todayBudget)
+        assertEquals(61_000L, s.carryover)
+        assertEquals(62_000L, s.todayBudget)
+    }
+
+    @Test
+    fun overspendLastMonthCarriesIntoNewMonth() {
+        // 11/29 は余り 2,000、11/30 は 3,000円使って 1,000円超過 → 12/1 の繰り越しは 1,000、今日の予算は 3,000
+        val spent = mapOf(LocalDate.of(2026, 11, 30).toEpochDay() to 3_000L)
+        val s = computeDailyBudget(2_000, LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 1), spent)!!
+        assertEquals(1_000L, s.carryover)
+        assertEquals(3_000L, s.todayBudget)
     }
 
     @Test

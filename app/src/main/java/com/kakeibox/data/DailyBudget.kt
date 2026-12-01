@@ -60,8 +60,10 @@ data class DailyBudgetStatus(
 /**
  * 固定額＋繰り越しで今日の予算を計算する。
  *
- * 繰り越し = Σ(日予算 ＋ その日の振替 − その日の支出)  対象: max(期間の開始日, 設定日) 〜 昨日
+ * 繰り越し = Σ(日予算 ＋ その日の振替 − その日の支出)  対象: 設定日（金額を設定・変更した日） 〜 昨日
  * 今日の予算 = 日予算 ＋ 繰り越し ＋ 今日の振替
+ *
+ * 月（期間）の開始日ではリセットしない。月をまたいでも余り・超過は続く。
  *
  * @param spentByDay epochDay → その日の支出合計
  * @param transferByDay epochDay → その日の予算の振替の差引（受け取り − 渡した額）
@@ -72,11 +74,10 @@ fun computeDailyBudget(
     since: LocalDate,
     today: LocalDate,
     spentByDay: Map<Long, Long>,
-    periodStart: LocalDate = today.withDayOfMonth(1),
     transferByDay: Map<Long, Long> = emptyMap(),
 ): DailyBudgetStatus? {
     if (daily <= 0) return null
-    val start = maxOf(periodStart, since).toEpochDay()
+    val start = since.toEpochDay()
     val end = today.toEpochDay()
     var carryover = 0L
     for (day in start until end) {
@@ -105,6 +106,13 @@ fun dailyTransfersFor(
     return dailyTransferDelta(transfers.filter { it.from in keys && it.to in keys }, target.category.key)
 }
 
+/**
+ * 繰り越しの計算に要る支出の読み込み開始日：設定済みの日予算の設定日のうち一番古い日。
+ * 日予算が無ければ今日。
+ */
+fun carryoverStart(settings: Map<BudgetTarget, DailyBudgetSetting>, today: LocalDate): LocalDate =
+    settings.values.minOfOrNull { it.since }?.let { LocalDate.ofEpochDay(it) }?.takeIf { it.isBefore(today) } ?: today
+
 /** 対象ごとの今日の状況 */
 data class TargetStatus(val target: BudgetTarget, val status: DailyBudgetStatus)
 
@@ -113,13 +121,12 @@ fun computeTodayStatuses(
     settings: Map<BudgetTarget, DailyBudgetSetting>,
     spent: List<DayCategoryTotal>,
     today: LocalDate,
-    periodStart: LocalDate = today.withDayOfMonth(1),
     transfers: List<BudgetTransfer> = emptyList(),
 ): List<TargetStatus> =
     BudgetTarget.entries.mapNotNull { target ->
         val setting = settings[target] ?: return@mapNotNull null
         computeDailyBudget(
-            setting.amount, LocalDate.ofEpochDay(setting.since), today, spent.spentByDay(target), periodStart,
+            setting.amount, LocalDate.ofEpochDay(setting.since), today, spent.spentByDay(target),
             dailyTransfersFor(target, settings, transfers),
         )?.let { TargetStatus(target, it) }
     }

@@ -52,7 +52,7 @@ import com.kakeibox.data.Category
 import com.kakeibox.ui.yen
 
 const val CARRYOVER_RULE =
-    "使わなかった分は翌日に繰り越され、使いすぎた分は翌日の予算から差し引かれます（新しい月の開始日にリセット）。" +
+    "使わなかった分は翌日に繰り越され、使いすぎた分は翌日の予算から差し引かれます。月をまたいでも続きます。" +
         "金額を変更すると、繰り越しは今日から数え直します。"
 
 private fun kindDescription(kind: BudgetKind) = when (kind) {

@@ -40,7 +40,7 @@ class TodayTest {
         val spent = listOf(DayCategoryTotal(d(11, 25).toEpochDay(), Category.FOOD.name, 1_500))
         val results = mutableListOf<Pair<Long, Long>>()
         val job = launch {
-            todayStatusesFlow(today, flowOf(1), settings) { flowOf(spent) }
+            todayStatusesFlow(today, settings) { _, _ -> flowOf(spent) }
                 .collect { list -> results += list.single().status.let { it.carryover to it.todayBudget } }
         }
         // 0:00 を過ぎて 11/26 に → 前日の余り 500円が繰り越される
@@ -50,16 +50,21 @@ class TodayTest {
     }
 
     @Test
-    fun todayStatusesSwitchPeriodAtStartDay() = runTest(UnconfinedTestDispatcher()) {
-        val today = MutableStateFlow(d(11, 24))
-        val periods = mutableListOf<Period>()
+    fun todayStatusesContinueAcrossMonth() = runTest(UnconfinedTestDispatcher()) {
+        val today = MutableStateFlow(d(11, 30))
+        val settings = flowOf(mapOf<BudgetTarget, DailyBudgetSetting>(BudgetTarget.All to DailyBudgetSetting(1_000, d(11, 28).toEpochDay())))
+        val ranges = mutableListOf<Pair<LocalDate, LocalDate>>()
+        val carry = mutableListOf<Long>()
         val job = launch {
-            todayStatusesFlow(today, flowOf(25), flowOf(emptyMap())) { p -> periods += p; flowOf(emptyList()) }.collect {}
+            todayStatusesFlow(today, settings) { s, e -> ranges += s to e; flowOf(emptyList()) }
+                .collect { carry += it.single().status.carryover }
         }
-        today.value = d(11, 24) // 同じ日付では再購読しない
-        today.value = d(11, 25) // 締め日の翌日（開始日）で新しい期間に
+        today.value = d(11, 30) // 同じ日付では読み直さない
+        today.value = d(12, 1)  // 月が替わっても、支出は設定日（11/28）から読む
         job.cancel()
-        assertEquals(listOf(d(10, 25), d(11, 25)), periods.map { it.start })
+        assertEquals(listOf(d(11, 28) to d(11, 30), d(11, 28) to d(12, 1)), ranges)
+        // 11/28・11/29 の2日分 → 12/1 には3日分（リセットしない）
+        assertEquals(listOf(2_000L, 3_000L), carry)
     }
 
     @Test
