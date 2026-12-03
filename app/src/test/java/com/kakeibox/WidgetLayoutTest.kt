@@ -8,9 +8,11 @@ import com.kakeibox.widget.stackedBars
 import com.kakeibox.widget.budgetWidgetLayout
 import com.kakeibox.widget.rowShowsLabel
 import com.kakeibox.widget.quickRowMonthWidth
+import com.kakeibox.widget.fitAmountSp
 import com.kakeibox.widget.RowFit
 import com.kakeibox.widget.fitRow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetLayoutTest {
@@ -109,5 +111,18 @@ class WidgetLayoutTest {
             assertEquals(0.3f, month / available, 0.001f)
         }
         assertEquals(0f, quickRowMonthWidth(20f), 0f)
+    }
+
+    @Test
+    fun fitAmountSp_largestThatFits() {
+        // 4×1 の金額欄（約182dp）：4桁も6桁も最大の 28sp で入る
+        assertEquals(28, fitAmountSp("¥3,679", 182f, 28, 16))
+        assertEquals(28, fitAmountSp("¥128,450", 182f, 28, 16))
+        // 2×1 の金額欄（約63dp）：短い金額は大きめ、長い金額は小さく
+        val short = fitAmountSp("¥800", 63f, 28, 16)
+        val long = fitAmountSp("¥128,450", 63f, 28, 16)
+        assertTrue(short > long)
+        // 入り切らなくても最小より小さくしない
+        assertEquals(16, fitAmountSp("¥12,345,678", 20f, 28, 16))
     }
 }

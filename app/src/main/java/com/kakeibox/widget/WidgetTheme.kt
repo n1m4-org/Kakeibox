@@ -62,6 +62,17 @@ enum class BudgetWidgetLayout {
  */
 fun quickRowMonthWidth(widthDp: Float): Float = ((widthDp - 24f - 8f - 28f) * 0.3f).coerceAtLeast(0f)
 
+/**
+ * 金額をできるだけ大きく出すための文字の大きさ（sp）。
+ * [maxSp] から 2sp ずつ小さくして、[availableDp] に入る一番大きいものを返す（[minSp] より小さくはしない）。
+ * 太字は数字の幅が少し広いので、見積もりを 1 割増しで見る。
+ */
+fun fitAmountSp(text: String, availableDp: Float, maxSp: Int, minSp: Int): Int {
+    var sp = maxSp
+    while (sp > minSp && estimateTextWidth(text, sp.toFloat()) * 1.1f > availableDp) sp -= 2
+    return sp.coerceAtLeast(minSp)
+}
+
 /** 縦1マスで、アイコンの横に名前を出せる幅か（3マス幅以上） */
 fun DpSize.rowShowsLabel(): Boolean = width >= 175.dp
 
