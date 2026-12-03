@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ウィジェット選択画面のプレビュー用の色（ウィジェット本体の WidgetText と同じ） -->
+<resources>
+    <color name="wp_bg">#F6F1F3</color>
+    <color name="wp_main">#2B2326</color>
+    <color name="wp_sub">#5C5157</color>
+    <color name="wp_ok">#00897B</color>
+    <color name="wp_over">#C62828</color>
+    <color name="wp_track">#1F000000</color>
+    <color name="wp_button">#B2DFDB</color>
+    <color name="wp_on_button">#00201C</color>
+</resources>

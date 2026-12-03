@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- プレビューの横棒（下地＋使った分） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape><corners android:radius="4dp" /><solid android:color="@color/wp_track" /></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip><shape><corners android:radius="4dp" /><solid android:color="@color/wp_ok" /></shape></clip>
+    </item>
+</layer-list>

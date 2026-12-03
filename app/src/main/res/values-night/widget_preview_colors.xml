@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wp_bg">#1E1E22</color>
+    <color name="wp_main">#FFFFFF</color>
+    <color name="wp_sub">#B8FFFFFF</color>
+    <color name="wp_ok">#7FD1C1</color>
+    <color name="wp_over">#FF6B6B</color>
+    <color name="wp_track">#33FFFFFF</color>
+    <color name="wp_button">#4DB6AC</color>
+    <color name="wp_on_button">#00201C</color>
+</resources>
