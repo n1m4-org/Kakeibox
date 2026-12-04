@@ -49,8 +49,17 @@ data class DailyBudgetStatus(
     val spentToday: Long,
     /** 今日の予算の振替の差引（todayBudget に含まれる。表示用） */
     val transfer: Long = 0,
+    /** 昨日の終わりの残り（= 繰り越し）。今日が起算日なら null（回復の演出の始まり） */
+    val yesterdayRemaining: Long? = null,
 ) {
     val remaining: Long get() = todayBudget - spentToday
+
+    /**
+     * 回復の再生でたどる残りの金額：昨日の終わり → 今朝（日付が変わって回復） → 今。
+     * 今日が起算日なら 0 から始める。
+     */
+    val replayPath: List<Long>
+        get() = listOf(yesterdayRemaining ?: 0L, todayBudget, remaining)
 
     /** 使用率。今日の予算が0以下なら使い切り扱い(1.0) */
     val ratio: Float
@@ -90,6 +99,8 @@ fun computeDailyBudget(
         todayBudget = daily + carryover + transferToday,
         spentToday = spentByDay[end] ?: 0L,
         transfer = transferToday,
+        // 昨日の終わりの残りは、そのまま今日への繰り越しになる
+        yesterdayRemaining = if (start < end) carryover else null,
     )
 }
 

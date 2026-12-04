@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kakeibox.data.AppSettings
 import com.kakeibox.data.BudgetTarget
 import com.kakeibox.ui.MainViewModel
-import com.kakeibox.ui.components.BudgetProgress
+import com.kakeibox.ui.components.HpGauge
 import com.kakeibox.ui.components.TargetBadge
 import com.kakeibox.ui.theme.AcrylicCard
 import com.kakeibox.ui.theme.BackgroundImage
@@ -107,7 +107,7 @@ internal fun AppearanceContent(
                         Text("見本", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         Text("残り ¥1,500", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
-                    BudgetProgress(0.4f)
+                    HpGauge(0.6f)
                 }
             }
             // 背景が見えるように少し空ける

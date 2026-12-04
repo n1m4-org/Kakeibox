@@ -1,6 +1,12 @@
 package com.kakeibox.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
 import com.kakeibox.ui.components.SkeletonTransactionRow
 import com.kakeibox.ui.components.SkeletonBudgetCard
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -51,7 +57,10 @@ import com.kakeibox.data.PlainBudgetStatus
 import com.kakeibox.data.TargetStatus
 import com.kakeibox.data.TxType
 import com.kakeibox.ui.MainViewModel
-import com.kakeibox.ui.components.BudgetProgress
+import com.kakeibox.ui.components.HpEffects
+import com.kakeibox.ui.components.HpGauge
+import com.kakeibox.ui.components.HpReplayPrefs
+import com.kakeibox.ui.components.rememberHpState
 import com.kakeibox.ui.components.MonthSelector
 import com.kakeibox.ui.components.TargetBadge
 import com.kakeibox.ui.components.TransactionRow
@@ -244,32 +253,60 @@ private fun CardHeader(title: String, onOpenBudgets: () -> Unit) {
     }
 }
 
-/** 1つの予算：アイコン・名前・残り／バー／使用額 / 予算 */
+/**
+ * 1つの予算：アイコン・名前・残り／HP ゲージ／使用額 / 予算。
+ * タップすると [replayPath]（例：昨日の終わり → 今朝 → 今）の動きを再生する。
+ */
 @Composable
 private fun BudgetRow(
     target: BudgetTarget,
     remaining: Long,
-    ratio: Float,
     spent: Long,
     budget: Long,
+    replayPath: List<Long>,
     carryover: Long = 0,
     transfer: Long = 0,
     /** 今日の予算は一番大事な数字なので大きく */
     emphasize: Boolean = false,
+    /** 外からの再生の合図（1日1回の自動再生など）。変わるたびに再生する */
+    autoReplay: Int = 0,
 ) {
-    val over = remaining < 0
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val hp = rememberHpState(remaining, budget)
+    var taps by remember { mutableIntStateOf(0) }
+    HpEffects(hp, remaining, budget, replayPath, replayToken = taps + autoReplay)
+    val shown = hp.shownAmount
+    val over = shown < 0
+    Column(
+        Modifier
+            .clickable(onClickLabel = "回復の動きを再生") { taps++ }
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TargetBadge(target, size = 28.dp)
             Text(target.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // 回復したときの「+¥…」：浮かび上がって消える
+            val p = hp.gainProgress
+            if (p < 1f && hp.gain > 0) {
+                Text(
+                    "+${yen(hp.gain)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = IncomeColor,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = 1f - p
+                        translationY = -12.dp.toPx() * p
+                    },
+                )
+            }
             Text(
-                if (over) "${yen(-remaining)} オーバー" else "残り ${yen(remaining)}",
+                if (over) "${yen(-shown)} オーバー" else "残り ${yen(shown)}",
                 style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (over) ExpenseColor else MaterialTheme.colorScheme.onSurface,
             )
         }
-        BudgetProgress(ratio)
+        HpGauge(hp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${yen(spent)} / ${signedYen(budget)}",
@@ -309,7 +346,8 @@ internal fun PlainBudgetsCard(
         CardHeader(title, onOpenBudgets)
         statuses.forEachIndexed { i, st ->
             if (i > 0) Spacer(Modifier.height(BUDGET_ROW_GAP))
-            BudgetRow(st.target, st.remaining, st.ratio, st.spent, st.budget, transfer = st.transfer)
+            // 週・月は「期間の始まり（満タン）→ 今」を再生する
+            BudgetRow(st.target, st.remaining, st.spent, st.budget, listOf(st.budget, st.remaining), transfer = st.transfer)
         }
         TransferButtonOrSpacer(onTransfer)
     }
@@ -343,10 +381,19 @@ internal fun TodayCard(statuses: List<TargetStatus>, onTransfer: (() -> Unit)? =
             return@AcrylicCard
         }
         CardHeader("今日の予算", onOpenBudgets)
+        // その日初めて表示したときは、昨日の終わりからの回復を自動で再生する
+        val context = LocalContext.current
+        var autoReplay by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            if (HpReplayPrefs.takeDailyReplay(context, LocalDate.now())) autoReplay = 1
+        }
         statuses.forEachIndexed { i, ts ->
             if (i > 0) Spacer(Modifier.height(BUDGET_ROW_GAP))
             val s = ts.status
-            BudgetRow(ts.target, s.remaining, s.ratio, s.spentToday, s.todayBudget, s.carryover, s.transfer, emphasize = true)
+            BudgetRow(
+                ts.target, s.remaining, s.spentToday, s.todayBudget, s.replayPath, s.carryover, s.transfer,
+                emphasize = true, autoReplay = autoReplay,
+            )
         }
         TransferButtonOrSpacer(onTransfer)
     }
