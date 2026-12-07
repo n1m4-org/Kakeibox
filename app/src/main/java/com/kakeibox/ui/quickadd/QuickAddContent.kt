@@ -89,6 +89,8 @@ fun QuickAddContent(
     val preset = presetKey?.let { Category.find(it) }
     var payment by rememberSaveable(defaultPayment) { mutableStateOf(defaultPayment) }
     var error by remember { mutableStateOf(false) }
+    /** 「+税」を押した直後の案内（金額が空になったら出さない） */
+    var taxNote by remember { mutableStateOf<String?>(null) }
     val shake = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -134,6 +136,7 @@ fun QuickAddContent(
         Text(
             when {
                 error -> "金額を入力してください"
+                taxNote != null && amount.isNotEmpty() -> taxNote!!
                 preset != null -> "金額を入力して「記録」を押してください"
                 else -> "金額を入力し、カテゴリをタップして記録"
             },
@@ -194,10 +197,16 @@ fun QuickAddContent(
 
         Keypad(
             onKey = { key ->
+                if (key is AmountKey.Tax && amount.isEmpty()) {
+                    error = true
+                    return@Keypad
+                }
+                val before = amount
                 amount = applyKey(amount, key)
                 error = false
+                taxNote = if (key is AmountKey.Tax && amount != before) "${yen(before.toLong())} に税 ${key.percent}% を加えました" else null
             },
-            onClear = { amount = "" },
+            onClear = { amount = ""; taxNote = null },
         )
         preset?.let { c ->
             Button(
@@ -229,7 +238,7 @@ private fun Keypad(onKey: (AmountKey) -> Unit, onClear: () -> Unit) {
         listOf(AmountKey.Digit(7), AmountKey.Digit(8), AmountKey.Digit(9)),
         listOf(AmountKey.Digit(4), AmountKey.Digit(5), AmountKey.Digit(6)),
         listOf(AmountKey.Digit(1), AmountKey.Digit(2), AmountKey.Digit(3)),
-        listOf(AmountKey.DoubleZero, AmountKey.Digit(0), AmountKey.Backspace),
+        listOf(AmountKey.Tax(TAX_STANDARD), AmountKey.Digit(0), AmountKey.Backspace),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
@@ -244,14 +253,32 @@ private fun Keypad(onKey: (AmountKey) -> Unit, onClear: () -> Unit) {
                             Modifier.fillMaxSize().combinedClickable(
                                 role = Role.Button,
                                 onClick = { onKey(key) },
-                                // ⌫ 長押しで全消去
-                                onLongClick = if (key == AmountKey.Backspace) onClear else null,
+                                // ⌫ 長押しで全消去、+税 長押しで軽減税率
+                                onLongClick = when (key) {
+                                    AmountKey.Backspace -> onClear
+                                    is AmountKey.Tax -> ({ onKey(AmountKey.Tax(TAX_REDUCED)) })
+                                    else -> null
+                                },
+                                onClickLabel = if (key is AmountKey.Tax) "税込み（${TAX_STANDARD}%）にする" else null,
+                                onLongClickLabel = when (key) {
+                                    AmountKey.Backspace -> "全部消す"
+                                    is AmountKey.Tax -> "軽減税率（${TAX_REDUCED}%）で税込みにする"
+                                    else -> null
+                                },
                             ),
                             contentAlignment = Alignment.Center,
                         ) {
                             when (key) {
                                 AmountKey.Backspace -> Icon(Icons.AutoMirrored.Outlined.Backspace, "1文字消す（長押しで全消去）")
-                                AmountKey.DoubleZero -> Text("00", style = MaterialTheme.typography.titleLarge)
+                                is AmountKey.Tax -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("+税", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "長押しで${TAX_REDUCED}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
                                 is AmountKey.Digit -> Text(key.value.toString(), style = MaterialTheme.typography.titleLarge)
                             }
                         }
