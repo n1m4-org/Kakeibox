@@ -108,11 +108,8 @@ class DailyBudgetWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val layout = budgetWidgetLayout(size)
         val compact = layout == BudgetWidgetLayout.ROW || layout == BudgetWidgetLayout.ROW_WIDE
-        val tapAction = if (status == null) {
-            actionStartActivity(MainActivity.openBudgetsIntent(context))
-        } else {
-            actionStartActivity<MainActivity>()
-        }
+        // 当たり判定はボタンと「未設定」の文字だけ（それ以外に触れても何も起きない）
+        val setup = GlanceModifier.clickable(actionStartActivity(MainActivity.openBudgetsIntent(context)))
         // ＋：カテゴリのウィジェットなら、そのカテゴリを選んだ状態でクイック入力を開く
         val addAction = actionStartActivity<QuickAddActivity>(
             (target as? BudgetTarget.Of)?.let { actionParametersOf(CATEGORY_PARAM to it.category.name) } ?: actionParametersOf(),
@@ -136,7 +133,6 @@ class DailyBudgetWidget : GlanceAppWidget() {
         val background = GlanceModifier.fillMaxSize()
             .background(GlanceTheme.colors.widgetBackground)
             .cornerRadius(16.dp)
-            .clickable(tapAction)
 
         when (layout) {
             BudgetWidgetLayout.DONUT -> {
@@ -145,7 +141,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                 Box(background.padding(8.dp), contentAlignment = Alignment.Center) {
                     Donut(context, donut, status) {
                         icon(16)
-                        DonutCenter(status, donut)
+                        DonutCenter(status, donut, setup)
                     }
                     Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) { addButton() }
                 }
@@ -157,7 +153,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                     Header(target, icon, addButton)
                     val donut = minOf(size.width - 24.dp, size.height - 16.dp - HEADER_HEIGHT - 8.dp)
                     Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-                        Donut(context, donut, status) { DonutCenter(status, donut) }
+                        Donut(context, donut, status) { DonutCenter(status, donut, setup) }
                     }
                 }
                 return
@@ -167,7 +163,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                 Column(background.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Header(target, icon, addButton)
                     if (status == null) {
-                        Text("未設定（タップで設定）", style = TextStyle(color = WidgetText.sub, fontSize = 13.sp))
+                        Text("未設定（タップで設定）", style = TextStyle(color = WidgetText.sub, fontSize = 13.sp), modifier = setup)
                         return@Column
                     }
                     Row(verticalAlignment = Alignment.Bottom) { Amount(status, 20) }
@@ -217,7 +213,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
                         Text(
                             "未設定",
                             style = TextStyle(color = WidgetText.sub, fontSize = 13.sp),
-                            modifier = if (wide) GlanceModifier else GlanceModifier.defaultWeight(),
+                            modifier = (if (wide) GlanceModifier else GlanceModifier.defaultWeight()).then(setup),
                         )
                     } else {
                         Row(
@@ -238,7 +234,7 @@ class DailyBudgetWidget : GlanceAppWidget() {
             // 横長の2マス以上：アイコン・名前・＋／残り / 予算／バー
             Header(target, icon, addButton)
             if (status == null) {
-                Text("未設定（タップで設定）", style = TextStyle(color = WidgetText.sub, fontSize = 13.sp))
+                Text("未設定（タップで設定）", style = TextStyle(color = WidgetText.sub, fontSize = 13.sp), modifier = setup)
                 return@Column
             }
             Row(verticalAlignment = Alignment.Bottom) { Amount(status, 20) }
@@ -312,9 +308,9 @@ class DailyBudgetWidget : GlanceAppWidget() {
 
     /** ドーナツの中：残り（大・超過は赤）と「/ 予算」。文字の大きさは直径に合わせる */
     @Composable
-    private fun DonutCenter(status: DailyBudgetStatus?, diameter: Dp) {
+    private fun DonutCenter(status: DailyBudgetStatus?, diameter: Dp, setup: GlanceModifier = GlanceModifier) {
         if (status == null) {
-            Text("未設定", style = TextStyle(color = WidgetText.sub, fontSize = 12.sp))
+            Text("未設定", style = TextStyle(color = WidgetText.sub, fontSize = 12.sp), modifier = setup)
             return
         }
         val amountSize = (diameter.value / 7f).coerceIn(12f, 22f)

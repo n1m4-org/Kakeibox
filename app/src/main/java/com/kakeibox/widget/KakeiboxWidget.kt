@@ -11,7 +11,6 @@ import androidx.glance.Button
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.ImageProvider
@@ -38,7 +37,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.kakeibox.AppGraph
-import com.kakeibox.MainActivity
 import com.kakeibox.QuickAddActivity
 import com.kakeibox.ui.yen
 import com.kakeibox.data.Period
@@ -74,8 +72,7 @@ class KakeiboxWidget : GlanceAppWidget() {
             modifier = GlanceModifier.fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(16.dp)
-                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 12.dp)
-                .clickable(actionStartActivity<MainActivity>()),
+                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start,
         ) {
