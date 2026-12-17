@@ -105,7 +105,13 @@ app/src/main/java/com/kakeibox/
 
 ## 配布とアプリ内更新
 - 開発ブランチに push すると GitHub Actions（`.github/workflows/release.yml`）がテスト → 本番用の鍵で署名した APK をビルドし、
-  GitHub Releases に `v1.0.<番号>`（APK は `kakeibox-<versionCode>.apk`）として公開します
+  GitHub Releases に `v<メジャー>.<マイナー>.<パッチ>`（APK は `kakeibox-<versionCode>.apk`）として公開します
+- バージョンは中身に合わせて付けます
+  - **メジャー**（2.0.0 など）：互換性がなくなる変更（古いバックアップが読めない、使い方が大きく変わる）
+  - **マイナー**（1.2.0 など）：機能の追加
+  - **パッチ**（1.1.3 など）：不具合の修正・見た目の調整
+  - メジャー・マイナーは直下の `VERSION`（例：`1.1`）を書き換えて上げます。パッチは公開済みのタグから自動で 1 ずつ増え、`VERSION` を上げると 0 に戻ります
+  - アプリ内更新の新旧は、表示用の番号ではなく versionCode（増える一方）で判定します
 - アプリは起動時（1日1回）と「設定 > アプリ > アップデートを確認」で最新版を確認し、［更新］でダウンロード → Android の更新画面を開きます
 - 署名鍵は GitHub の Secrets（`KEYSTORE_BASE64`・`KEYSTORE_PASSWORD`・`KEY_ALIAS`・`KEY_PASSWORD`）に登録します。鍵ファイルはリポジトリに入れないでください
 

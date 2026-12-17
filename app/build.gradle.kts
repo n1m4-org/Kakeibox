@@ -8,6 +8,10 @@ plugins {
 /** CI（GitHub Actions）から渡すバージョン番号。ローカルでは 1 */
 val ciVersionCode: Int = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
 
+/** 表示用のバージョン名（メジャー.マイナー.パッチ）。CI が VERSION ファイルとタグから決める。ローカルでは「VERSION-dev」 */
+val ciVersionName: String = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() }
+    ?: (rootProject.file("VERSION").takeIf { it.exists() }?.readText()?.trim() ?: "0.0") + "-dev"
+
 /** 本番用の署名鍵（GitHub の Secrets から CI が渡す）。なければ release は署名しない */
 val releaseKeystore: File? = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
 
@@ -20,7 +24,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = ciVersionCode
-        versionName = "1.0.$ciVersionCode"
+        versionName = ciVersionName
     }
 
     signingConfigs {

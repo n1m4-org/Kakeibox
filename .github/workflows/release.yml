@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # パッチ番号を決めるのに、公開済みのタグをすべて取得する
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -30,8 +33,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: バージョン番号（実行番号 + 100）
-        run: echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+      - name: バージョン番号
+        # VERSION_CODE：アプリ内更新の新旧の判定用（実行番号 + 100、増える一方）
+        # VERSION_NAME：表示用の「メジャー.マイナー.パッチ」（VERSION ファイルと公開済みのタグから）
+        run: |
+          echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(bash .github/scripts/version.sh)" >> "$GITHUB_ENV"
 
       - name: 署名鍵を用意
         env:
@@ -108,8 +115,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           # 更新内容はコミットメッセージから（末尾の署名行は除く）
           git log -1 --pretty=%B | grep -v -E '^(Co-Authored-By|Claude-Session):' > notes.txt
-          gh release create "v1.0.${VERSION_CODE}" "$APK" \
-            --title "Kakeibox 1.0.${VERSION_CODE}" \
+          gh release create "v${VERSION_NAME}" "$APK" \
+            --title "Kakeibox ${VERSION_NAME}" \
             --notes-file notes.txt \
             --target "$GITHUB_SHA"
 
