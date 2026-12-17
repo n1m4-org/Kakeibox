@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -170,6 +171,8 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
     var memo by rememberSaveable { mutableStateOf("") }
     var dayMenu by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    /** 保存・削除を済ませた（閉じるアニメーション中の連打で2回保存しない） */
+    var finished by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(id) {
@@ -239,6 +242,7 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
             )
             Button(
                 onClick = {
+                    if (finished) return@Button
                     val amount = amountText.toLongOrNull() ?: 0
                     if (name.isBlank() || amount <= 0) {
                         error = true
@@ -251,6 +255,7 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
                             startDate = startDate, processedUntil = processedUntil, enabled = enabled,
                         )
                     )
+                    finished = true
                     onDone()
                 },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -266,6 +271,8 @@ fun RecurringEditScreen(vm: MainViewModel, id: Long?, onDone: () -> Unit) {
             text = { Text("これまでの記録は残ります。") },
             confirmButton = {
                 TextButton(onClick = {
+                    if (finished) return@TextButton
+                    finished = true
                     originalId?.let { vm.deleteRecurringById(it) }
                     confirmDelete = false
                     onDone()

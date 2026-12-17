@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
+import androidx.navigation.NavHostController
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -190,6 +192,8 @@ internal object Routes {
 @Composable
 fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
     val nav = rememberNavController()
+    // ボタンからの移動はこちらを通す（切り替え中の連打を無視する）
+    val go = remember(nav) { GuardedNav(nav) }
 
     LaunchedEffect(Unit) {
         if (startRoute != null) nav.navigate(startRoute)
@@ -259,7 +263,7 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                         title = { Text(TAB_TITLES[tab] ?: "") },
                         actions = {
                             if (tab == Routes.HOME) {
-                                IconButton(onClick = { nav.navigate(Routes.SEARCH) }) { Icon(Icons.Outlined.Search, "検索") }
+                                IconButton(onClick = { go.navigate(Routes.SEARCH) }) { Icon(Icons.Outlined.Search, "検索") }
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -297,7 +301,7 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                         // できることが一目で分かるよう、アイコンに文字を添える
                         Column(horizontalAlignment = Alignment.End) {
                             ExtendedFloatingActionButton(
-                                onClick = { nav.navigate(Routes.RECEIPT) },
+                                onClick = { go.navigate(Routes.RECEIPT) },
                                 icon = { Icon(Icons.Outlined.DocumentScanner, null) },
                                 text = { Text("レシート") },
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -316,19 +320,19 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                 NavHost(inner, startDestination = Routes.HOME) {
                     composable(Routes.HOME) { HomeScreen(
                             vm, padding,
-                            onEdit = { nav.navigate(Routes.edit(it)) },
-                            onOpenBudgets = { nav.navigate(Routes.budgets(it)) },
+                            onEdit = { go.navigate(Routes.edit(it)) },
+                            onOpenBudgets = { go.navigate(Routes.budgets(it)) },
                         )
                     }
-                    composable(Routes.CALENDAR) { CalendarScreen(vm, padding, onOpen = { nav.navigate(Routes.edit(it)) }, onAddOn = { nav.navigate(Routes.editOn(it)) }) }
+                    composable(Routes.CALENDAR) { CalendarScreen(vm, padding, onOpen = { go.navigate(Routes.edit(it)) }, onAddOn = { go.navigate(Routes.editOn(it)) }) }
                     composable(Routes.REPORT) { ReportScreen(vm, padding, onAdd = { showQuickAdd = true }) }
                     composable(Routes.SETTINGS) {
                         SettingsScreen(vm, padding, SettingsNavigation(
-                            openBudgets = { nav.navigate(Routes.budgets(BudgetKind.DAILY)) },
-                            openTemplates = { nav.navigate(Routes.TEMPLATES) },
-                            openRecurring = { nav.navigate(Routes.RECURRING) },
-                            openAppearance = { nav.navigate(Routes.APPEARANCE) },
-                            openCategories = { nav.navigate(Routes.CATEGORIES) },
+                            openBudgets = { go.navigate(Routes.budgets(BudgetKind.DAILY)) },
+                            openTemplates = { go.navigate(Routes.TEMPLATES) },
+                            openRecurring = { go.navigate(Routes.RECURRING) },
+                            openAppearance = { go.navigate(Routes.APPEARANCE) },
+                            openCategories = { go.navigate(Routes.CATEGORIES) },
                         ))
                     }
                 }
@@ -355,7 +359,7 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
                             vm.addFromTemplate(t, entered)
                             close()
                         },
-                        onDetail = { close { nav.navigate(Routes.edit()) } },
+                        onDetail = { close { go.navigate(Routes.edit()) } },
                     )
                 }
             }
@@ -369,40 +373,61 @@ fun KakeiboxApp(startRoute: String? = null, vm: MainViewModel = viewModel()) {
         ) { entry ->
             val id = entry.arguments?.getLong("id")?.takeIf { it >= 0 }
             val date = entry.arguments?.getLong("date")?.takeIf { it != Long.MIN_VALUE }
-            TransparentSurfaces { EditScreen(vm, id, onDone = { nav.popBackStack() }, initialEpochDay = date) }
+            TransparentSurfaces { EditScreen(vm, id, onDone = { go.back() }, initialEpochDay = date) }
         }
         composable(Routes.RECEIPT) {
-            TransparentSurfaces { ReceiptScreen(onBack = { nav.popBackStack() }) }
+            TransparentSurfaces { ReceiptScreen(onBack = { go.back() }) }
         }
         composable(Routes.CATEGORIES) {
-            TransparentSurfaces { CategoriesScreen(vm, onBack = { nav.popBackStack() }) }
+            TransparentSurfaces { CategoriesScreen(vm, onBack = { go.back() }) }
         }
         composable(Routes.APPEARANCE) {
-            TransparentSurfaces { AppearanceScreen(vm, onBack = { nav.popBackStack() }) }
+            TransparentSurfaces { AppearanceScreen(vm, onBack = { go.back() }) }
         }
         composable(Routes.SEARCH) {
-            TransparentSurfaces { SearchScreen(vm, onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.edit(it)) }) }
+            TransparentSurfaces { SearchScreen(vm, onBack = { go.back() }, onOpen = { go.navigate(Routes.edit(it)) }) }
         }
         composable(Routes.TEMPLATES) {
-            TransparentSurfaces { TemplatesScreen(vm, onBack = { nav.popBackStack() }, onCreate = { nav.navigate(Routes.edit()) }) }
+            TransparentSurfaces { TemplatesScreen(vm, onBack = { go.back() }, onCreate = { go.navigate(Routes.edit()) }) }
         }
         composable(Routes.RECURRING) {
-            TransparentSurfaces { RecurringScreen(vm, onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.recurringEdit(it)) }) }
+            TransparentSurfaces { RecurringScreen(vm, onBack = { go.back() }, onEdit = { go.navigate(Routes.recurringEdit(it)) }) }
         }
         composable(
             Routes.RECURRING_EDIT,
             arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L }),
         ) { entry ->
             val id = entry.arguments?.getLong("id")?.takeIf { it >= 0 }
-            TransparentSurfaces { RecurringEditScreen(vm, id, onDone = { nav.popBackStack() }) }
+            TransparentSurfaces { RecurringEditScreen(vm, id, onDone = { go.back() }) }
         }
         composable(
             Routes.BUDGETS,
             arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = BudgetKind.DAILY.name }),
         ) { entry ->
             val kind = BudgetKind.valueOf(entry.arguments?.getString("kind") ?: BudgetKind.DAILY.name)
-            TransparentSurfaces { BudgetScreen(vm, kind, onBack = { nav.popBackStack() }) }
+            TransparentSurfaces { BudgetScreen(vm, kind, onBack = { go.back() }) }
         }
     }
+    }
+}
+
+/** 画面の移動を受け付けてよいか：今の画面が表示しきっている（RESUMED）ときだけ */
+internal fun canNavigate(state: Lifecycle.State?): Boolean = state == Lifecycle.State.RESUMED
+
+/**
+ * ボタンからの画面の移動。切り替えのアニメーション中は、閉じかけ・開きかけの画面もタッチに反応するため、
+ * 今の画面が表示しきるまでは移動を無視する。
+ * （← の連打で2回戻ってタブの画面まで閉じ、真っ白になる／同じ画面が2枚開く、を防ぐ）
+ */
+internal class GuardedNav(private val nav: NavHostController) {
+    private val ready: Boolean get() = canNavigate(nav.currentBackStackEntry?.lifecycle?.currentState)
+
+    fun navigate(route: String) {
+        if (ready) nav.navigate(route)
+    }
+
+    /** 1つ前の画面へ。一番下の画面（タブ）は閉じない */
+    fun back() {
+        if (ready && nav.previousBackStackEntry != null) nav.popBackStack()
     }
 }

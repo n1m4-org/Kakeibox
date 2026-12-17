@@ -88,6 +88,8 @@ fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit, initialEpochD
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var amountError by rememberSaveable { mutableStateOf(false) }
+    /** 保存・削除を済ませた（閉じるアニメーション中の連打で2回保存しない） */
+    var finished by remember { mutableStateOf(false) }
     var showTemplateDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val itemsFlow = remember(txId) { if (txId != null) vm.itemsFor(txId) else kotlinx.coroutines.flow.flowOf(emptyList()) }
@@ -197,10 +199,12 @@ fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit, initialEpochD
 
             Button(
                 onClick = {
+                    if (finished) return@Button
                     val tx = buildTx()
                     if (tx.amount <= 0) {
                         amountError = true
                     } else {
+                        finished = true
                         vm.save(tx)
                         onDone()
                     }
@@ -248,6 +252,8 @@ fun EditScreen(vm: MainViewModel, txId: Long?, onDone: () -> Unit, initialEpochD
             text = { Text("この記録を削除します。元に戻せません。") },
             confirmButton = {
                 TextButton(onClick = {
+                    if (finished) return@TextButton
+                    finished = true
                     vm.delete(buildTx())
                     confirmDelete = false
                     onDone()
