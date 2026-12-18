@@ -83,12 +83,17 @@ class BudgetStore(context: Context) {
 
     /** 金額が変わった場合のみ、繰り越しの起算日を今日にリセットする。0で解除。 */
     fun setDaily(target: BudgetTarget, value: Long) {
-        val current = _daily.value[target]?.amount ?: 0L
-        if (value == current) return
-        val today = LocalDate.now().toEpochDay()
-        prefs.edit().putLong(amountKey(BudgetKind.DAILY, target), value).putLong(sinceKey(target), today).apply()
+        val today = LocalDate.now()
+        setDaily(target, value, dailySince(value, _daily.value[target], false, today, today))
+    }
+
+    /** 1日の予算を、数え始めの日 [since]（epochDay）と一緒に保存する。0で解除。 */
+    fun setDaily(target: BudgetTarget, value: Long, since: Long) {
+        val current = _daily.value[target]
+        if (value == (current?.amount ?: 0L) && (value <= 0 || since == current?.since)) return
+        prefs.edit().putLong(amountKey(BudgetKind.DAILY, target), value).putLong(sinceKey(target), since).apply()
         _daily.value = if (value > 0) {
-            _daily.value + (target to DailyBudgetSetting(value, today))
+            _daily.value + (target to DailyBudgetSetting(value, since))
         } else {
             _daily.value - target
         }

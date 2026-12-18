@@ -1,5 +1,7 @@
 package com.kakeibox.ui.screens
 
+import java.time.LocalDate
+
 import com.kakeibox.ui.theme.AcrylicPanel
 import com.kakeibox.ui.components.SectionHeader
 import com.kakeibox.ui.theme.panelPadding
@@ -53,7 +55,7 @@ import com.kakeibox.ui.yen
 
 const val CARRYOVER_RULE =
     "使わなかった分は翌日に繰り越され、使いすぎた分は翌日の予算から差し引かれます。月をまたいでも続きます。" +
-        "金額を変更すると、繰り越しは今日から数え直します。"
+        "金額を変更すると、繰り越しは数え始めの日（今日か今月の初日）から数え直します。"
 
 private fun kindDescription(kind: BudgetKind) = when (kind) {
     BudgetKind.DAILY -> CARRYOVER_RULE
@@ -78,7 +80,10 @@ fun BudgetScreen(vm: MainViewModel, initialKind: BudgetKind, onBack: () -> Unit)
         period = period,
         initialKind = initialKind,
         onBack = onBack,
-        onSave = vm::setBudget,
+        onSave = { k, t, v, fromStart ->
+            if (k == BudgetKind.DAILY) vm.setDailyBudget(t, v, fromStart) else vm.setBudget(k, t, v)
+        },
+        dailySince = daily.mapValues { it.value.since },
         transfers = transfers,
         onRemoveTransfer = vm::removeTransfer,
     )
@@ -91,7 +96,9 @@ internal fun BudgetContent(
     period: Period,
     initialKind: BudgetKind,
     onBack: () -> Unit,
-    onSave: (BudgetKind, BudgetTarget, Long) -> Unit,
+    onSave: (BudgetKind, BudgetTarget, Long, fromPeriodStart: Boolean) -> Unit,
+    /** 1日の予算の数え始めの日（epochDay） */
+    dailySince: Map<BudgetTarget, Long> = emptyMap(),
     transfers: List<BudgetTransfer> = emptyList(),
     onRemoveTransfer: (Long) -> Unit = {},
 ) {
@@ -187,8 +194,11 @@ internal fun BudgetContent(
             description = kindDescription(kind),
             current = current[target] ?: 0L,
             preview = { summary(it) },
+            // 1日の予算は数え始めを選べる（今日が期間の初日なら同じなので出さない）
+            periodStart = period.start.takeIf { kind == BudgetKind.DAILY && it < LocalDate.now() },
+            initialFromPeriodStart = dailySince[target] == period.start.toEpochDay() && period.start < LocalDate.now(),
             onDismiss = { editing = null },
-            onSave = { onSave(kind, target, it); editing = null },
+            onSave = { v, fromStart -> onSave(kind, target, v, fromStart); editing = null },
         )
     }
 }

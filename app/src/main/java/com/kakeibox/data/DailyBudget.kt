@@ -35,8 +35,27 @@ fun List<DayCategoryTotal>.spentByDay(target: BudgetTarget): Map<Long, Long> =
         .groupBy({ it.date }, { it.total })
         .mapValues { (_, totals) -> totals.sum() }
 
-/** 1日予算の設定。since は設定（変更）した日の epochDay。 */
+/** 1日予算の設定。since は数え始める日（設定・変更した日、または期間の初日）の epochDay。 */
 data class DailyBudgetSetting(val amount: Long, val since: Long)
+
+/**
+ * 1日の予算を保存するときの数え始めの日（epochDay）。
+ * - 「今月の初日から」：期間の初日（それより前の日の支出も繰り越しに入る）
+ * - 「今日から」：金額を変えたとき・初めて設定したとき・「今月の初日から」から切り替えたときは今日。
+ *   金額も数え始めも変えないときは、これまでの日のまま（繰り越しを消さない）
+ */
+fun dailySince(
+    newAmount: Long,
+    current: DailyBudgetSetting?,
+    fromPeriodStart: Boolean,
+    today: LocalDate,
+    periodStart: LocalDate,
+): Long = when {
+    fromPeriodStart -> periodStart.toEpochDay()
+    current == null || current.amount != newAmount -> today.toEpochDay()
+    current.since == periodStart.toEpochDay() && periodStart < today -> today.toEpochDay()
+    else -> current.since
+}
 
 /** 今日の予算の状況 */
 data class DailyBudgetStatus(

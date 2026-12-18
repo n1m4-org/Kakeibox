@@ -40,6 +40,7 @@ import com.kakeibox.data.Categories
 import com.kakeibox.data.CategoryConfig
 import com.kakeibox.data.Today
 import com.kakeibox.data.currentPeriodFlow
+import com.kakeibox.data.dailySince
 import com.kakeibox.data.todayStatusesFlow
 import com.kakeibox.data.weeklyStatusesFlow
 import com.kakeibox.notify.BudgetAlerts
@@ -257,6 +258,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setBudget(kind: BudgetKind, target: BudgetTarget, value: Long) {
         budgetStore.set(kind, target, value)
         refreshWidgets()
+    }
+
+    /** 1日の予算を保存する。[fromPeriodStart] なら今の期間の初日から数える */
+    fun setDailyBudget(target: BudgetTarget, value: Long, fromPeriodStart: Boolean) {
+        val since = dailySince(value, budgetStore.daily.value[target], fromPeriodStart, LocalDate.now(), currentPeriod.value.start)
+        budgetStore.setDaily(target, value, since)
+        refreshWidgets()
+        viewModelScope.launch { BudgetAlerts.check(getApplication()) }
     }
 
     private fun refreshWidgets() = viewModelScope.launch { AppGraph.refreshWidgets(getApplication()) }
